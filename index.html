@@ -1,0 +1,2562 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#04101d">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="水鸟定位">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<meta name="description" content="GQ35L 测距 + 双站交会的水鸟精确定位工具，附黄河水鸟监测地图与图鉴。">
+<title>水鸟定位 · 测距 × 交会 × 监测</title>
+<!--
+  ══════════════════════════════════════════════════════════════════
+  本文件由 build.js 自动生成，请勿直接编辑。
+    技术包  →  packs/tech/*.js
+    美化包  →  packs/art/art.css · art.html · art.js
+    外壳    →  src/shell.html
+  改完任意一个包后执行：  node build.js --apk
+  ══════════════════════════════════════════════════════════════════
+-->
+<style>
+:root{
+  color-scheme:dark;
+  --bg:#04101d; --panel:#0a1e31;
+  --line:rgba(96,178,232,.16); --line2:rgba(96,178,232,.09);
+  --ink:#e9f4ff; --muted:#8fa9c2; --faint:#5b7089;
+  --acc:#33e0c6; --blue:#4da3ff;
+  --ok:#34d399; --warn:#f5b955; --danger:#fb7185;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{background:#04101d;height:100%}
+body{
+  margin:0;color:var(--ink);min-height:100vh;min-height:100dvh;
+  font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+  font-variant-numeric:tabular-nums;
+  padding:calc(6px + env(safe-area-inset-top)) 13px calc(94px + env(safe-area-inset-bottom));
+  background-color:#04101d;
+  /* 轻量底纹：水波纹 + 顶部荧光，静态绘制，滚动不重绘 */
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='280' height='140'%3E%3Cg fill='none' stroke='%2333e0c6' stroke-width='1.1' stroke-linecap='round'%3E%3Cpath d='M0 26q35-12 70 0t70 0 70 0 70 0' stroke-opacity='.05'/%3E%3Cpath d='M0 58q35-12 70 0t70 0 70 0 70 0' stroke-opacity='.03'/%3E%3Cpath d='M0 90q35-12 70 0t70 0 70 0 70 0' stroke-opacity='.018'/%3E%3C/g%3E%3C/svg%3E"),
+    radial-gradient(140% 44% at 50% -6%, rgba(51,224,198,.11), transparent 68%),
+    radial-gradient(90% 34% at 100% 3%, rgba(77,163,255,.09), transparent 70%);
+  background-repeat:repeat,no-repeat,no-repeat;
+  background-size:280px 140px,100% 470px,100% 360px;
+  overflow-x:hidden;-webkit-text-size-adjust:100%;
+}
+.wrap{max-width:760px;margin:0 auto}
+
+/* ---------- 顶部 ---------- */
+header{display:flex;align-items:center;gap:10px;padding:8px 2px 13px}
+.logo{
+  width:38px;height:38px;border-radius:12px;flex:0 0 auto;display:grid;place-items:center;color:#04241c;
+  background:linear-gradient(150deg,#5df0d8,#1fbfa9);
+  box-shadow:0 6px 16px rgba(51,224,198,.22);
+}
+.logo svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+.ttl{min-width:0}
+h1{margin:0;font-size:16px;font-weight:800;letter-spacing:.3px;line-height:1.2}
+.sub{margin:2px 0 0;font-size:10px;color:var(--faint);letter-spacing:.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hdr-r{
+  margin-left:auto;display:flex;align-items:center;gap:5px;flex:0 0 auto;
+  font-size:10px;font-weight:600;color:var(--muted);letter-spacing:.2px;
+  border:1px solid var(--line);border-radius:999px;padding:4px 9px;background:rgba(51,224,198,.07);
+}
+.hdr-r i{width:5px;height:5px;border-radius:50%;background:var(--acc);box-shadow:0 0 7px var(--acc)}
+
+/* ---------- 底部导航（APP 式，拇指可达；同时占满底部区域） ---------- */
+.tabs{
+  position:fixed;left:0;right:0;bottom:0;z-index:60;display:flex;gap:2px;
+  padding:6px 10px calc(14px + env(safe-area-inset-bottom));
+  background:linear-gradient(180deg,rgba(6,20,33,.88),rgba(4,14,24,1));
+  border-top:1px solid rgba(96,178,232,.15);
+  box-shadow:0 -8px 24px rgba(0,0,0,.42);
+}
+.tab{
+  flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;
+  padding:6px 0 3px;border-radius:12px;
+  color:#6e879f;font-size:10px;font-weight:700;letter-spacing:.3px;cursor:pointer;
+  transition:color .15s,background .15s;
+}
+.tab svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+.tab.on{color:var(--acc);background:rgba(51,224,198,.10)}
+.tab:active{background:rgba(51,224,198,.06)}
+
+/* ---------- 页与卡 ---------- */
+.page{display:none}
+.page.on{display:block;animation:fade .18s ease}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+.card{
+  position:relative;overflow:hidden;margin:0 0 12px;padding:14px;border-radius:16px;
+  background:linear-gradient(168deg,rgba(17,41,64,.72),rgba(7,21,35,.88));
+  border:1px solid var(--line);box-shadow:0 8px 22px rgba(0,0,0,.26);
+}
+.card::before{
+  content:"";position:absolute;top:0;left:9%;right:9%;height:1px;
+  background:linear-gradient(90deg,transparent,rgba(51,224,198,.5),rgba(77,163,255,.32),transparent);
+}
+.ch{display:flex;align-items:center;gap:8px;margin-bottom:12px;min-height:20px}
+.ch h2{margin:0;font-size:13.5px;font-weight:700;letter-spacing:.3px}
+.ch .tag{margin-left:auto}
+.tag{
+  font-size:10px;font-weight:700;padding:3px 8px;border-radius:999px;white-space:nowrap;
+  color:var(--acc);background:rgba(51,224,198,.11);border:1px solid rgba(51,224,198,.26);
+}
+.tag.gray{color:var(--muted);background:rgba(120,150,180,.10);border-color:var(--line2)}
+.tag.warn{color:var(--warn);background:rgba(245,185,85,.11);border-color:rgba(245,185,85,.28)}
+
+/* ---------- 表单 ---------- */
+.row{display:grid;gap:9px}
+.g2{grid-template-columns:1fr 1fr}
+.g3{grid-template-columns:1fr 1fr 1fr}
+.f{display:flex;flex-direction:column;gap:4px;min-width:0}
+.f label,.lb{font-size:10.5px;color:var(--faint);letter-spacing:.3px;font-weight:600}
+input[type=text],input[type=number],select,textarea{
+  width:100%;padding:9px 10px;border-radius:10px;font:inherit;font-size:14px;color:var(--ink);
+  background:rgba(5,17,29,.78);border:1px solid var(--line);
+  transition:border-color .15s,background .15s;
+}
+input[type=date]{
+  width:100%;padding:9px 10px;border-radius:10px;font:inherit;font-size:14px;color:var(--ink);
+  background:rgba(5,17,29,.78);border:1px solid var(--line);
+}
+input:focus,select:focus,textarea:focus{outline:none;border-color:rgba(51,224,198,.6);background:rgba(5,18,31,.95)}
+input::placeholder{color:#42586f}
+input[readonly]{color:var(--muted);background:rgba(5,17,29,.45)}
+select option{background:#0b2033;color:var(--ink)}
+textarea{resize:vertical;min-height:56px}
+.f .hint{font-size:10px;color:var(--faint)}
+
+/* ---------- 按钮 ---------- */
+button{
+  font:inherit;font-size:13.5px;font-weight:700;padding:10px 14px;border-radius:11px;
+  border:1px solid var(--line);background:rgba(14,36,58,.9);color:var(--ink);cursor:pointer;
+  transition:transform .12s,border-color .15s,background .15s;
+}
+button:active{transform:scale(.975)}
+button.primary{
+  background:linear-gradient(160deg,#4ae9d2,#1fbfa9);border-color:rgba(120,255,235,.45);color:#04131f;
+  box-shadow:0 6px 18px rgba(51,224,198,.24);
+}
+button.ghost{background:rgba(120,150,180,.08);color:var(--muted);font-weight:600}
+button.mini{padding:6px 10px;font-size:11.5px;border-radius:9px}
+button:disabled{opacity:.45}
+.btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.btns .full{flex:1 1 100%}
+.btnlike{
+  display:inline-flex;align-items:center;gap:3px;text-decoration:none;
+  font-size:11.5px;font-weight:700;padding:6px 10px;border-radius:9px;
+  border:1px solid var(--line);background:rgba(120,150,180,.08);color:var(--muted);
+}
+.btnlike:active{transform:scale(.975)}
+details .body a{color:var(--acc);text-decoration:none;border-bottom:1px solid rgba(51,224,198,.3)}
+
+/* ---------- 拍照：两站上传瓦片 ---------- */
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.tile{
+  position:relative;display:flex;flex-direction:column;gap:8px;padding:9px;
+  border-radius:14px;border:1px dashed rgba(96,178,232,.26);
+  background:rgba(7,22,37,.62);text-align:left;overflow:hidden;
+}
+.tile.a{border-color:rgba(51,224,198,.30)}
+.tile.b{border-color:rgba(77,163,255,.28)}
+.tile .cap{display:flex;align-items:center;gap:6px}
+.tile .cap b{font-size:11px;font-weight:800;color:var(--muted);letter-spacing:.4px}
+.tile .cap i{
+  width:15px;height:15px;border-radius:5px;display:grid;place-items:center;font-style:normal;
+  font-size:9px;font-weight:900;color:#04131f;background:linear-gradient(160deg,#55efd6,#22c7b0);
+}
+.tile.b .cap i{background:linear-gradient(160deg,#7cc0ff,#3b8ee8)}
+.tile .cap .up-st{margin-left:auto}
+.ph{
+  position:relative;height:66px;border-radius:10px;overflow:hidden;background:rgba(4,17,29,.55);
+  display:flex;align-items:center;justify-content:center;gap:5px;color:#4a6178;font-size:10px;
+}
+.ph img{width:100%;height:100%;object-fit:cover;display:block}
+.ph svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.dval{
+  position:absolute;right:5px;bottom:5px;font-size:13px;font-weight:800;letter-spacing:.2px;
+  color:#e9fffb;background:rgba(4,16,26,.8);border:1px solid rgba(51,224,198,.45);
+  border-radius:8px;padding:1px 6px;
+}
+.dval.hide{display:none}
+.steps{display:flex;align-items:center;gap:6px;margin-top:12px}
+.step{display:flex;align-items:center;gap:5px;font-size:10px;font-weight:700;color:var(--faint)}
+.step .dot{
+  width:16px;height:16px;border-radius:50%;display:grid;place-items:center;font-size:8.5px;
+  border:1px solid var(--line);background:rgba(120,150,180,.10);
+}
+.step.on{color:var(--ink)}
+.step.on .dot{background:rgba(51,224,198,.18);color:var(--acc);border-color:rgba(51,224,198,.5)}
+.step.done{color:var(--ok)}
+.step.done .dot{background:rgba(52,211,153,.2);color:var(--ok);border-color:rgba(52,211,153,.45)}
+.stepline{flex:1;height:1px;background:var(--line2)}
+.quick{display:flex;align-items:center;gap:8px;margin-top:12px;flex-wrap:wrap}
+.qhint{margin-left:auto;font-size:10px;color:var(--faint)}
+
+.up-st{
+  font-size:9.5px;font-weight:800;padding:2px 7px;border-radius:999px;white-space:nowrap;
+  background:rgba(120,150,180,.12);color:var(--faint);border:1px solid var(--line2);
+}
+.up-st.busy,.up-st.warn{background:rgba(245,185,85,.12);color:var(--warn);border-color:rgba(245,185,85,.3)}
+.up-st.ok{background:rgba(52,211,153,.13);color:var(--ok);border-color:rgba(52,211,153,.32)}
+
+/* ---------- 两站数据 ---------- */
+.stnrow{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.stncard{
+  border:1px solid var(--line2);border-radius:13px;padding:10px;
+  background:rgba(7,22,37,.5);display:flex;flex-direction:column;gap:6px;
+}
+.stncard.a{border-color:rgba(51,224,198,.20)}
+.stncard.b{border-color:rgba(77,163,255,.18)}
+.stn-h2{display:flex;align-items:center;gap:6px;margin-bottom:1px}
+.stn-badge{
+  width:18px;height:18px;border-radius:6px;display:grid;place-items:center;
+  font-size:9.5px;font-weight:900;color:#04131f;background:linear-gradient(160deg,#55efd6,#22c7b0);
+}
+.stncard.b .stn-badge{background:linear-gradient(160deg,#7cc0ff,#3b8ee8)}
+.chk{
+  font-size:9.5px;font-weight:800;padding:2px 6px;border-radius:5px;margin-left:auto;
+  background:rgba(120,150,180,.12);color:var(--faint);
+}
+.chk.ok{background:rgba(52,211,153,.14);color:var(--ok)}
+.chk.cur{background:rgba(245,185,85,.14);color:var(--warn)}
+.stncard input{font-size:13px;padding:7px 9px}
+.stncard .mini{width:100%;margin-top:2px;font-size:10.5px;white-space:nowrap;padding:6px 4px;letter-spacing:0}
+
+/* ---------- 结果 ---------- */
+.out{
+  position:relative;overflow:hidden;border-radius:14px;padding:13px;
+  background:linear-gradient(165deg,rgba(4,16,27,.96),rgba(6,26,44,.96));
+  border:1px solid rgba(51,224,198,.26);box-shadow:inset 0 0 30px rgba(51,224,198,.06);
+}
+.out .lbl{font-size:9.5px;letter-spacing:.7px;text-transform:uppercase;color:#7d99b3;font-weight:700}
+.out .big{
+  font-size:21px;font-weight:800;letter-spacing:.4px;color:#fff;margin:2px 0 3px;
+  font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+}
+.out .kv{display:flex;justify-content:space-between;gap:8px;font-size:11.5px;color:var(--muted);padding:3px 0}
+.out .kv span:last-child{color:var(--ink);font-weight:700}
+.out .sep{height:1px;background:linear-gradient(90deg,transparent,rgba(96,178,232,.28),transparent);margin:9px 0}
+.out.flash::after{
+  content:"";position:absolute;left:50%;top:50%;width:10px;height:10px;border-radius:50%;
+  border:1px solid rgba(51,224,198,.65);transform:translate(-50%,-50%);
+  animation:ping .9s ease-out 1 forwards;pointer-events:none;
+}
+@keyframes ping{0%{width:10px;height:10px;opacity:.85}100%{width:430px;height:430px;opacity:0}}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.err{
+  background:rgba(245,185,85,.10);border:1px solid rgba(245,185,85,.32);color:#ffd79a;
+  border-radius:11px;padding:9px 11px;font-size:11.5px;margin-bottom:10px;
+}
+.sk{border-radius:12px;overflow:hidden;border:1px solid var(--line2);background:rgba(4,17,29,.5)}
+canvas{width:100%;display:block}
+
+/* ---------- 卡片内的表单/提示 ---------- */
+.note{
+  font-size:11.5px;line-height:1.55;color:var(--muted);
+  background:rgba(120,150,180,.07);border:1px solid var(--line2);
+  border-radius:11px;padding:9px 11px;margin-top:10px;
+}
+.note b{color:var(--ink)}
+.note.warn{background:rgba(245,185,85,.09);border-color:rgba(245,185,85,.26);color:#ffd79a}
+.rphoto{
+  display:flex;align-items:center;gap:11px;padding:9px;border-radius:12px;
+  border:1px solid var(--line);background:rgba(4,17,29,.55);
+}
+.rphoto .rp-th{
+  width:70px;height:52px;flex:0 0 70px;border-radius:8px;overflow:hidden;
+  background:rgba(120,150,180,.1);display:grid;place-items:center;
+  color:var(--faint);font-size:10px;border:1px dashed var(--line);
+}
+.rphoto .rp-th img{width:100%;height:100%;object-fit:cover;display:block}
+.rphoto .rp-meta{min-width:0;display:flex;flex-direction:column;gap:2px}
+.rphoto .rp-meta b{font-size:12px;color:var(--ink);font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rphoto .rp-meta span{font-size:10px;color:var(--faint)}
+.rphoto .rp-tag{
+  margin-left:auto;flex:0 0 auto;font-size:9.5px;font-weight:700;padding:3px 7px;border-radius:999px;
+  background:rgba(51,224,198,.12);color:var(--acc);border:1px solid rgba(51,224,198,.28);
+}
+.rphoto .rp-tag.none{background:rgba(120,150,180,.12);color:var(--faint);border-color:transparent}
+
+/* ---------- 表格 / 折叠 ---------- */
+.tbl{overflow-x:auto;-webkit-overflow-scrolling:touch}
+table{width:100%;border-collapse:collapse;font-size:11px}
+td.ll{font-size:10px;line-height:1.3;color:var(--muted);font-family:ui-monospace,Menlo,Consolas,monospace}
+td.mm{max-width:76px;overflow:hidden;text-overflow:ellipsis}
+th,td{padding:7px 6px;text-align:right;border-bottom:1px solid var(--line2);white-space:nowrap}
+th{font-size:10px;color:var(--faint);font-weight:700;background:rgba(120,150,180,.05);letter-spacing:.3px}
+th:first-child,td:first-child{text-align:left}
+details{border-top:1px solid var(--line2);margin-top:12px;padding-top:10px}
+summary{
+  cursor:pointer;font-size:11.5px;font-weight:700;color:var(--acc);list-style:none;
+  display:flex;align-items:center;gap:6px;
+}
+summary::-webkit-details-marker{display:none}
+summary::before{content:"＋";color:var(--faint);font-weight:400}
+details[open] summary::before{content:"－"}
+details .body{padding-top:9px}
+details p,details li{font-size:11.5px;color:var(--muted);line-height:1.6}
+details ol,details ul{padding-left:17px;margin:7px 0}
+.empty{display:flex;flex-direction:column;align-items:center;gap:7px;padding:22px 10px 18px;color:var(--faint);font-size:11.5px}
+.empty svg{width:40px;height:40px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;opacity:.75}
+.foot{text-align:center;color:var(--faint);font-size:10px;margin:16px 0 4px;letter-spacing:.3px}
+.copy-ok{color:var(--ok)!important}
+
+/* ══════════════════════════════════════════════════════════════
+   记录页 · 黄河监测地图 / 水鸟图鉴 / 迁徙日历 / 识鸟小测
+   （美化包专属；技术包只提供数据，不引用这里的任何类名）
+   ══════════════════════════════════════════════════════════════ */
+
+/* ---------- 地图 ---------- */
+.mapcard{padding-bottom:11px}
+.mapwrap{
+  position:relative;border-radius:13px;overflow:hidden;
+  background:
+    radial-gradient(120% 90% at 50% 0%,rgba(77,163,255,.10),transparent 62%),
+    linear-gradient(170deg,#061a2b,#04121f 70%);
+  border:1px solid rgba(96,178,232,.14);
+}
+#riverMap{display:block;width:100%;height:auto;touch-action:manipulation}
+.mapstat{display:flex;gap:5px;flex-wrap:wrap;margin-top:8px}
+.ms{
+  display:flex;align-items:baseline;gap:3px;padding:2px 7px;border-radius:7px;
+  background:rgba(4,16,27,.74);border:1px solid rgba(96,178,232,.2);
+  font-size:9px;color:var(--muted);letter-spacing:.2px;
+}
+.ms b{font-size:12px;color:var(--ink);font-weight:800;font-variant-numeric:tabular-nums}
+.ms.acc b{color:var(--acc)}
+
+/* 河流与湿地 */
+.rv-band{fill:none;stroke:url(#rvGrad);stroke-linecap:round}
+.rv-core{fill:none;stroke:rgba(120,215,255,.55);stroke-linecap:round}
+.wet{fill:rgba(51,224,198,.16);stroke:rgba(51,224,198,.34);stroke-width:2.4}
+.wet.b{fill:rgba(77,163,255,.15);stroke:rgba(77,163,255,.32)}
+.reserve-line{fill:none;stroke:rgba(245,185,85,.26);stroke-width:3;stroke-dasharray:12 9}
+.map-t{fill:#8fb0cb;font-size:30px;font-weight:600;letter-spacing:1.5px}
+.map-t.sm{font-size:25px;fill:#6d879f;letter-spacing:2.5px}
+.map-t.river{fill:rgba(150,215,245,.62);font-size:27px;letter-spacing:9px;font-weight:700}
+
+/* 点位 */
+.pin{cursor:pointer}
+.pin .halo{fill:none;stroke-width:3.4;opacity:.55}
+.pin .core{stroke:#04101d;stroke-width:3.6}
+.pin .lbl{fill:#d6e8f7;font-size:26px;font-weight:600;pointer-events:none;paint-order:stroke;stroke:#04121f;stroke-width:5;stroke-linejoin:round}
+.pin.act .halo{opacity:1;animation:haloPulse 2.4s ease-out infinite}
+@keyframes haloPulse{0%{r:1;opacity:.9}100%{r:18;opacity:0}}
+.pin.crit .core{fill:#fb7185}.pin.crit .halo{stroke:#fb7185}
+.pin.warn .core{fill:#f5b955}.pin.warn .halo{stroke:#f5b955}
+.pin.common .core{fill:#33e0c6}.pin.common .halo{stroke:#33e0c6}
+.pin.me .core{fill:#fff;stroke:#33e0c6;stroke-width:4}
+.pin.me .halo{stroke:#fff;stroke-dasharray:2 2}
+
+/* 飞鸟 */
+.birdfly{fill:rgba(233,244,255,.85)}
+.birdfly.dim{fill:rgba(150,190,220,.35)}
+
+/* 月份滑杆 */
+.timeline{display:flex;align-items:center;gap:9px;margin-top:10px}
+.tplay{
+  width:30px;height:30px;flex:0 0 30px;border-radius:50%;padding:0;
+  display:grid;place-items:center;font-size:11px;
+  background:linear-gradient(160deg,#4ae9d2,#1fbfa9);color:#04131f;border:none;
+  box-shadow:0 3px 10px rgba(51,224,198,.28);
+}
+input[type=range]{
+  -webkit-appearance:none;appearance:none;flex:1;height:3px;border-radius:2px;padding:0;
+  background:linear-gradient(90deg,var(--acc) 0%,var(--acc) var(--p,50%),rgba(96,178,232,.16) var(--p,50%));
+  border:none;
+}
+input[type=range]::-webkit-slider-thumb{
+  -webkit-appearance:none;width:15px;height:15px;border-radius:50%;
+  background:#eafffb;border:2px solid var(--acc);box-shadow:0 0 8px rgba(51,224,198,.5);
+}
+.mtxt{font-size:10px;color:var(--muted);font-weight:700;width:34px;text-align:right;font-variant-numeric:tabular-nums}
+.legend{display:flex;gap:9px;flex-wrap:wrap;margin-top:8px;font-size:9.5px;color:var(--faint)}
+.legend span{display:flex;align-items:center;gap:3px}
+.lg{width:6px;height:6px;border-radius:50%;display:inline-block}
+.lg1{background:#fb7185}.lg2{background:#f5b955}.lg3{background:#33e0c6}.lgme{background:#fff}
+
+/* ---------- 本月可遇：横向卡片 ---------- */
+.scroll-x{
+  display:flex;gap:9px;overflow-x:auto;padding:2px 0 8px;
+  scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;
+}
+.scroll-x::-webkit-scrollbar{height:0}
+.near{
+  flex:0 0 132px;scroll-snap-align:start;border-radius:13px;padding:9px;
+  background:linear-gradient(165deg,rgba(17,44,68,.8),rgba(7,22,37,.9));
+  border:1px solid var(--line);display:flex;flex-direction:column;gap:5px;
+}
+.near .nm{display:flex;align-items:center;gap:5px}
+.near .nm b{font-size:12.5px;font-weight:800}
+.near .idx{font-size:9px;color:var(--faint);margin-left:auto;font-variant-numeric:tabular-nums}
+.near .bar{height:3px;border-radius:2px;background:rgba(96,178,232,.14);overflow:hidden}
+.near .bar i{display:block;height:100%;border-radius:2px;background:linear-gradient(90deg,var(--acc),var(--blue))}
+.near .one{font-size:9.5px;color:var(--muted);line-height:1.45}
+.lv{font-size:8.5px;font-weight:800;padding:1px 5px;border-radius:4px;white-space:nowrap}
+.lv.crit{background:rgba(251,113,133,.15);color:#fda4af;border:1px solid rgba(251,113,133,.3)}
+.lv.warn{background:rgba(245,185,85,.14);color:#fbd38d;border:1px solid rgba(245,185,85,.28)}
+.lv.common{background:rgba(120,150,180,.12);color:var(--muted);border:1px solid var(--line2)}
+
+/* ---------- 图鉴网格 ---------- */
+.spgrid{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.spc{
+  position:relative;overflow:hidden;border-radius:13px;padding:9px;
+  background:linear-gradient(165deg,rgba(17,44,68,.72),rgba(7,21,35,.9));
+  border:1px solid var(--line2);display:flex;flex-direction:column;gap:6px;cursor:pointer;
+  transition:border-color .16s,transform .12s;
+}
+.spc:active{transform:scale(.985)}
+.spc:hover{border-color:rgba(51,224,198,.34)}
+.spc .art{height:62px;border-radius:9px;display:grid;place-items:center;background:radial-gradient(80% 80% at 50% 45%,rgba(51,224,198,.10),transparent 70%)}
+.spc .art svg{width:76px;height:58px}
+.spc .nm{display:flex;align-items:center;gap:4px}
+.spc .nm b{font-size:12px;font-weight:800}
+.spc .la{font-size:8.5px;color:var(--faint);font-style:italic;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.spc .mt{display:flex;gap:4px;font-size:8.5px;color:var(--muted)}
+.spc.open{border-color:rgba(51,224,198,.45);grid-column:1 / -1}
+.spc .detail{display:none;font-size:10.5px;color:var(--muted);line-height:1.55;padding-top:2px}
+.spc.open .detail{display:block}
+.spc .detail em{color:var(--acc);font-style:normal;font-weight:700}
+
+/* ---------- 迁徙日历 ---------- */
+.cal{display:flex;flex-direction:column;gap:5px;margin-top:2px}
+.cal-row{display:grid;grid-template-columns:52px 1fr;gap:6px;align-items:center}
+.cal-row .cn{font-size:9.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cal-cells{display:grid;grid-template-columns:repeat(12,1fr);gap:2px}
+.cal-cells i{height:10px;border-radius:2px;background:rgba(96,178,232,.08)}
+.cal-axis{display:grid;grid-template-columns:52px 1fr;gap:6px;margin-bottom:3px}
+.cal-axis .cells{display:grid;grid-template-columns:repeat(12,1fr);gap:2px}
+.cal-axis span{font-size:7.5px;color:var(--faint);text-align:center}
+
+/* ---------- 识鸟小测 ---------- */
+.quizbox{border-radius:12px;border:1px solid var(--line2);background:rgba(4,17,29,.55);padding:10px}
+.qz-top{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.qz-sil{width:88px;height:62px;flex:0 0 88px;border-radius:10px;display:grid;place-items:center;color:#cfe6f5;
+  background:radial-gradient(70% 70% at 50% 50%,rgba(51,224,198,.12),transparent 72%);border:1px solid var(--line2)}
+.qz-sil svg{width:74px;height:56px}
+.qz-q{font-size:11.5px;color:var(--muted);line-height:1.5}
+.qz-q b{color:var(--ink)}
+.qz-opts{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.qz-opts button{padding:8px 6px;font-size:11.5px;font-weight:700}
+.qz-opts button.ok{border-color:rgba(52,211,153,.6);background:rgba(52,211,153,.16);color:#a7f3d0}
+.qz-opts button.no{border-color:rgba(251,113,133,.5);background:rgba(251,113,133,.13);color:#fecdd3}
+.qz-msg{font-size:9.5px;line-height:1.55;color:var(--faint);margin-top:9px;min-height:13px}
+.qz-msg b{color:var(--acc)}
+.qz-foot{display:flex;justify-content:flex-end;margin-top:7px}
+.qz-foot b{color:var(--acc);font-size:11px}
+
+/* 记录表格里的定位小按钮 */
+td .locbtn{padding:2px 6px;font-size:10px;border-radius:6px}
+.toast{
+  position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom));transform:translate(-50%,14px);
+  z-index:80;padding:8px 14px;border-radius:20px;font-size:11.5px;font-weight:600;
+  background:rgba(10,30,49,.96);border:1px solid rgba(51,224,198,.45);color:var(--ink);
+  box-shadow:0 8px 24px rgba(0,0,0,.45);opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;
+}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div class="logo">
+    <svg viewBox="0 0 24 24"><path d="M2.6 13.4c2.6 0 4.4-1 6-3 1.6 2 3.4 3 6 3"/><path d="M14.6 13.4c2.6 0 4.4-1 6-3"/><path d="M8.6 17.6h6.6"/></svg>
+  </div>
+  <div class="ttl">
+    <h1>水鸟精确定位</h1>
+    <p class="sub">GQ35L 测距 · 双站交会</p>
+  </div>
+  <div class="hdr-r"><i></i>离线可用</div>
+</header>
+
+<!-- ============ 页1：双站拍照 ============ -->
+<section class="page on" id="page-photo">
+  <div class="card">
+    <div class="ch">
+      <h2>双站拍照</h2>
+      <span class="tag" id="stnStatus">等待上传</span>
+    </div>
+    <div class="tiles">
+      <button class="tile a" id="pickA">
+        <div class="cap"><i>A</i><b>站位 A</b><span class="up-st" id="upStA">待上传</span></div>
+        <div class="ph" id="paphoto"></div>
+        <span class="dval hide" id="dvalA">—</span>
+      </button>
+      <button class="tile b" id="pickB">
+        <div class="cap"><i>B</i><b>站位 B</b><span class="up-st" id="upStB">待上传</span></div>
+        <div class="ph" id="pbphoto"></div>
+        <span class="dval hide" id="dvalB">—</span>
+      </button>
+    </div>
+    <div class="steps" id="stepbar">
+      <div class="step" id="stepA"><span class="dot">A</span><span class="st">A 站</span></div>
+      <div class="stepline"></div>
+      <div class="step" id="stepB"><span class="dot">B</span><span class="st">B 站</span></div>
+      <div class="stepline"></div>
+      <div class="step" id="stepS"><span class="dot">✓</span><span class="st">解算</span></div>
+    </div>
+    <div class="note" id="ocrNote" style="display:none"></div>
+    <div class="quick">
+      <button class="ghost mini" id="importAlbum">相册导入</button>
+      <button class="ghost mini" id="shareIn">接收分享</button>
+      <span class="qhint">微影照片免另存</span>
+    </div>
+    <input type="file" id="fileA" accept="image/*" style="display:none">
+    <input type="file" id="fileB" accept="image/*" style="display:none">
+    <input type="file" id="albumIn" accept="image/*" multiple style="display:none">
+    <div class="note" id="importNote" style="display:none"></div>
+  </div>
+
+  <div class="card">
+    <div class="ch">
+      <h2>两站数据</h2>
+      <span class="tag gray" id="stnBadge">可直接改</span>
+    </div>
+    <div class="stnrow">
+      <div class="stncard a">
+        <div class="stn-h2"><span class="stn-badge">A</span><span class="chk" id="chkA">未就绪</span></div>
+        <label class="lb" for="palat">纬度</label>
+        <input type="text" id="palat" placeholder="自动获取" autocomplete="off">
+        <label class="lb" for="palon">经度</label>
+        <input type="text" id="palon" placeholder="自动获取" autocomplete="off">
+        <label class="lb" for="padist">斜距 m</label>
+        <input type="number" id="padist" step="any" inputmode="decimal" placeholder="自动识别">
+        <button class="mini ghost" id="retryA">重新定位</button>
+      </div>
+      <div class="stncard b">
+        <div class="stn-h2"><span class="stn-badge">B</span><span class="chk" id="chkB">未就绪</span></div>
+        <label class="lb" for="pblat">纬度</label>
+        <input type="text" id="pblat" placeholder="自动获取" autocomplete="off">
+        <label class="lb" for="pblon">经度</label>
+        <input type="text" id="pblon" placeholder="自动获取" autocomplete="off">
+        <label class="lb" for="pbdist">斜距 m</label>
+        <input type="number" id="pbdist" step="any" inputmode="decimal" placeholder="自动识别">
+        <button class="mini ghost" id="retryB">重新定位</button>
+      </div>
+    </div>
+    <div class="row g2" style="margin-top:11px">
+      <div class="f"><label>眼高 h (m)</label><input type="number" id="peye" step="any" value="1.6" inputmode="decimal"></div>
+      <div class="f"><label>磁偏角 (°)</label><input type="number" id="pdecl" step="any" value="-5" inputmode="decimal"></div>
+    </div>
+    <div class="note" id="autoSolveHint" style="display:none"></div>
+    <div class="btns">
+      <button class="ghost mini" id="clearDual">重新开始</button>
+    </div>
+    <details>
+      <summary>拍摄与站位要点</summary>
+      <div class="body">
+        <ol>
+          <li>两站间距取目标距离的 0.5–1.5 倍，交会角 60°–120° 最佳。</li>
+          <li>GQ35L 长按连续测距取稳定值，瞄准点放在鸟体与水线交界稍上方。</li>
+          <li>3 分钟内换站复测同一只鸟，两圆交会即得 ±2 m 坐标。</li>
+        </ol>
+      </div>
+    </details>
+  </div>
+</section>
+
+<!-- ============ 页2：定位 ============ -->
+<section class="page" id="page-locate">
+  <div class="card">
+    <div class="ch">
+      <h2>站位与测距</h2>
+      <span class="tag">双站交会 ±2m</span>
+    </div>
+    <div class="stnrow">
+      <div class="stncard a">
+        <div class="stn-h2"><span class="stn-badge">A</span><span class="chk" id="chkA2">必填</span></div>
+        <label class="lb" for="alat">纬度</label>
+        <input type="text" id="alat" placeholder="30.268453" autocomplete="off">
+        <label class="lb" for="alon">经度</label>
+        <input type="text" id="alon" placeholder="120.155312" autocomplete="off">
+        <label class="lb" for="adist">斜距 r₁ (m)</label>
+        <input type="number" id="adist" step="any" inputmode="decimal" placeholder="186">
+        <label class="lb" for="abear">磁方位 (°)</label>
+        <input type="number" id="abear" step="any" inputmode="decimal" placeholder="可留空">
+        <div class="row g2" style="margin-top:2px">
+          <button class="mini ghost" id="avgA">取平均</button>
+          <button class="mini ghost" id="useHereA">当前GPS</button>
+        </div>
+      </div>
+      <div class="stncard b">
+        <div class="stn-h2"><span class="stn-badge">B</span><button class="mini ghost" id="clearB" style="margin-left:auto;width:auto;padding:2px 7px;font-size:10px">清空</button></div>
+        <label class="lb" for="blat">纬度</label>
+        <input type="text" id="blat" placeholder="可留空" autocomplete="off">
+        <label class="lb" for="blon">经度</label>
+        <input type="text" id="blon" placeholder="可留空" autocomplete="off">
+        <label class="lb" for="bdist">斜距 r₂ (m)</label>
+        <input type="number" id="bdist" step="any" inputmode="decimal">
+        <label class="lb" for="bbear">磁方位 (°)</label>
+        <input type="number" id="bbear" step="any" inputmode="decimal" placeholder="可留空">
+      </div>
+    </div>
+    <div class="row g3" style="margin-top:11px">
+      <div class="f"><label>眼高 h</label><input type="number" id="eye" step="any" value="1.6" inputmode="decimal"></div>
+      <div class="f"><label>磁偏角</label><input type="number" id="decl" step="any" value="-5" inputmode="decimal"></div>
+      <div class="f"><label>σ 方位</label><input type="number" id="sigB" step="any" value="5" inputmode="decimal"></div>
+    </div>
+    <div class="row g2" style="margin-top:9px">
+      <div class="f"><label>σ 距离 (m)</label><input type="number" id="sigD" step="any" value="2" inputmode="decimal"></div>
+      <div class="f"><label>备注</label><input type="text" id="memo" placeholder="种类/数量"></div>
+    </div>
+    <div class="btns">
+      <button class="primary" id="calc">解算定位</button>
+      <button class="ghost" id="demo">示例</button>
+      <button class="ghost" id="resetLoc">清空</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="ch">
+      <h2>解算结果</h2>
+      <span class="tag gray" id="modeTag">等待输入</span>
+    </div>
+    <div id="errBox"></div>
+    <div class="out" id="out">
+      <div class="lbl">水鸟位置 · WGS84</div>
+      <div class="big" id="oWgs">—</div>
+      <div class="kv"><span class="lbl">GCJ-02</span><span class="mono" id="oGcj">—</span></div>
+      <div class="sep"></div>
+      <div class="kv"><span class="lbl">距 A / 真方位</span><span class="mono" id="oA">—</span></div>
+      <div class="kv"><span class="lbl">距 B / 真方位</span><span class="mono" id="oB">—</span></div>
+      <div class="kv"><span class="lbl">交会角</span><span class="mono" id="oCross">—</span></div>
+      <div class="sep"></div>
+      <div class="kv"><span class="lbl">不确定度 1σ</span><span class="mono" id="oEll">—</span></div>
+      <div class="kv"><span class="lbl">95% 半径</span><span class="mono" id="oCep">—</span></div>
+    </div>
+    <div class="btns">
+      <button class="primary full" id="toReport">填入上报 →</button>
+      <button class="ghost mini" id="saveRec">存记录</button>
+      <button class="ghost mini" id="copyWgs">复制 WGS84</button>
+      <button class="ghost mini" id="copyGcj">复制 GCJ-02</button>
+    </div>
+    <div class="note" id="advice" style="display:none"></div>
+    <div class="sk" style="margin-top:12px"><canvas id="sketch"></canvas></div>
+  </div>
+
+  <div class="card">
+    <details style="border-top:none;margin-top:0;padding-top:0">
+      <summary>罗盘偏差标定（可选，提升方位精度）</summary>
+      <div class="body">
+        <div class="row g2">
+          <div class="f"><label>地标纬度</label><input type="text" id="plat" placeholder="30.270100" autocomplete="off"></div>
+          <div class="f"><label>地标经度</label><input type="text" id="plon" placeholder="120.156900" autocomplete="off"></div>
+        </div>
+        <div class="row g2" style="margin-top:9px">
+          <div class="f"><label>罗盘实测 (°)</label><input type="number" id="pmeas" step="any" inputmode="decimal"></div>
+          <div class="f"><label>反算真方位 (°)</label><input type="text" id="ptrue" readonly placeholder="—"></div>
+        </div>
+        <div class="btns">
+          <button class="ghost mini" id="calib">计算偏差</button>
+          <button class="ghost mini" id="applyDecl" disabled>写入磁偏角</button>
+        </div>
+        <div class="note" id="calibOut" style="display:none"></div>
+      </div>
+    </details>
+  </div>
+</section>
+
+<!-- ============ 页3：上报 ============ -->
+<section class="page" id="page-report">
+  <div class="card">
+    <div class="ch">
+      <h2>上报信息</h2>
+      <span class="tag">方舟云图</span>
+    </div>
+    <div class="row g2">
+      <div class="f"><label>纬度（GCJ-02）</label><input type="text" id="rLat" placeholder="自动填入" autocomplete="off"></div>
+      <div class="f"><label>经度</label><input type="text" id="rLon" placeholder="自动填入" autocomplete="off"></div>
+    </div>
+    <div class="row g2" style="margin-top:9px">
+      <div class="f"><label>鸟种</label><input type="text" id="rSpecies" placeholder="如：苍鹭"></div>
+      <div class="f"><label>数量</label><input type="number" id="rCount" min="1" value="1" inputmode="decimal"></div>
+    </div>
+    <div class="row g2" style="margin-top:9px">
+      <div class="f"><label>日期</label><input type="date" id="rDate"></div>
+      <div class="f"><label>备注</label><input type="text" id="rNote" placeholder="可选"></div>
+    </div>
+    <div class="rphoto" id="rPhoto" style="margin-top:11px">
+      <div class="rp-th" id="rPhotoTh">—</div>
+      <div class="rp-meta">
+        <b id="rPhotoName">未选照片</b>
+        <span id="rPhotoSub">上传 A 站照片后自动带入</span>
+      </div>
+      <span class="rp-tag none" id="rPhotoTag">空</span>
+    </div>
+    <div class="btns">
+      <button class="primary" id="goReport">打开上报页（预填）</button>
+      <button class="ghost" id="copyReport">复制文本</button>
+    </div>
+    <details>
+      <summary>上报说明</summary>
+      <div class="body">
+        <p>平台为表单提交 + 人工审核，无公开 API。点「打开上报页」会跳到 3.1415926.love/report/ 并自动复制坐标，粘贴后选鸟种、传照片提交即可。</p>
+      </div>
+    </details>
+  </div>
+
+  <div class="card">
+    <details style="border-top:none;margin-top:0;padding-top:0">
+      <summary>官方 API 配置（预留）</summary>
+      <div class="body">
+        <div class="f"><label>上报接口 URL</label><input type="text" id="apiUrl" placeholder="https://3.1415926.love/api/..."></div>
+        <div class="f" style="margin-top:9px"><label>Token / 密钥</label><input type="text" id="apiToken" placeholder="如平台方提供"></div>
+        <div class="btns">
+          <button class="ghost mini" id="testApi">测试连接</button>
+          <button class="ghost mini" id="saveApi">保存配置</button>
+        </div>
+        <div class="note" id="apiOut" style="display:none"></div>
+      </div>
+    </details>
+  </div>
+</section>
+
+<!-- ============ 页4：记录 ============ -->
+<section class="page" id="page-records">
+
+  <!-- ① 黄河监测动态地图 -->
+  <div class="card mapcard">
+    <div class="ch">
+      <h2>黄河水鸟监测</h2>
+      <span class="tag" id="mapSeason">12 月 · 冬季</span>
+    </div>
+    <div class="mapwrap">
+      <svg id="riverMap" viewBox="0 0 1000 460" preserveAspectRatio="xMidYMid meet" aria-label="黄河郑州段水鸟监测示意图">
+        <defs>
+          <linearGradient id="rvGrad" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0"   stop-color="#1e6f9c"/>
+            <stop offset=".45" stop-color="#39a8d8"/>
+            <stop offset=".75" stop-color="#2f8fc0"/>
+            <stop offset="1"   stop-color="#1b5f86"/>
+          </linearGradient>
+          <radialGradient id="mapVig" cx="50%" cy="42%" r="72%">
+            <stop offset="65%" stop-color="#000" stop-opacity="0"/>
+            <stop offset="100%" stop-color="#000" stop-opacity=".38"/>
+          </radialGradient>
+        </defs>
+        <g id="mapBase"></g>
+        <g id="mapPins"></g>
+        <g id="mapBirds"></g>
+        <rect x="0" y="0" width="1000" height="460" fill="url(#mapVig)" pointer-events="none"/>
+      </svg>
+    </div>
+    <div class="mapstat" id="mapStat"></div>
+    <div class="timeline">
+      <button class="tplay" id="mapPlay" aria-label="播放全年">▶</button>
+      <input type="range" id="mapMonth" min="1" max="12" step="1" value="12">
+      <span class="mtxt" id="mapMonthTxt">12 月</span>
+    </div>
+    <div class="legend">
+      <span><i class="lg lg1"></i>一级</span>
+      <span><i class="lg lg2"></i>二级</span>
+      <span><i class="lg lg3"></i>常规</span>
+      <span><i class="lg lgme"></i>我的记录</span>
+      <span>拖动滑杆看全年迁徙</span>
+    </div>
+  </div>
+
+  <!-- ② 本月可遇 -->
+  <div class="card">
+    <div class="ch">
+      <h2>本月可遇</h2>
+      <span class="tag gray" id="seasonHint">越冬集群期</span>
+    </div>
+    <div class="scroll-x" id="nearbyList"></div>
+  </div>
+
+  <!-- ③ 水鸟图鉴 -->
+  <div class="card">
+    <div class="ch">
+      <h2>水鸟图鉴</h2>
+      <span class="tag gray" id="spCount">8 种</span>
+    </div>
+    <div class="spgrid" id="speciesList"></div>
+  </div>
+
+  <!-- ④ 迁徙日历 -->
+  <div class="card">
+    <div class="ch">
+      <h2>迁徙日历</h2>
+      <span class="tag gray">越亮越常见</span>
+    </div>
+    <div class="cal-axis"><span></span><div class="cells" id="calAxis"></div></div>
+    <div class="cal" id="calendar"></div>
+  </div>
+
+  <!-- ⑤ 识鸟小测 -->
+  <div class="card">
+    <div class="ch">
+      <h2>识鸟小测</h2>
+      <span class="tag gray" id="qzStreak">连对 0</span>
+    </div>
+    <div class="quizbox">
+      <div class="qz-top">
+        <div class="qz-sil" id="qzSil"></div>
+        <div class="qz-q" id="qzQ">看剪影，猜猜它是谁？</div>
+      </div>
+      <div class="qz-opts" id="qzOpts"></div>
+      <div class="qz-msg" id="qzMsg">答对解锁它的一句冷知识</div>
+      <div class="qz-foot">
+        <button class="ghost mini" id="qzNext">下一题 →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ⑥ 我的记录 -->
+  <div class="card">
+    <div class="ch">
+      <h2>我的记录</h2>
+      <span class="tag gray" id="recCount">0 条</span>
+    </div>
+    <div class="tbl"><table id="recTable">
+      <thead><tr><th>时间</th><th>距离</th><th>坐标</th><th>σ</th><th>备注</th><th></th></tr></thead>
+      <tbody></tbody>
+    </table></div>
+    <div id="recEmpty" class="empty">
+      <svg viewBox="0 0 24 24"><path d="M2.6 14.4c2.6 0 4.4-1 6-3 1.6 2 3.4 3 6 3"/><path d="M14.6 14.4c2.6 0 4.4-1 6-3"/><path d="M7.4 18.4h9.2"/></svg>
+      <span>还没有记录，解算后点「存记录」</span>
+    </div>
+    <div class="btns">
+      <button class="ghost mini" id="exportCsv">导出 CSV</button>
+      <button class="ghost mini" id="clearRec">清空记录</button>
+      <a class="btnlike" href="https://3.1415926.love/arklab-geoai/ark.html" target="_blank" rel="noopener">方舟云图 ↗</a>
+    </div>
+    <details>
+      <summary>数据说明</summary>
+      <div class="body">
+        <p>保护区总面积 <b>374.4 km²</b>，河道全长 <b>158.5 km</b>，已记录野生鸟类 <b>283 种</b>，其中国家一级 <b>10 种</b>、二级 <b>34 种</b>。</p>
+        <p>地图为示意图，点位依据保护区公开河段布设，用于表达空间分布与季节变化，不作为界址依据。物种遇见指数由迁徙季与越冬集群规律整理。</p>
+        <p>资料与数据：<a href="https://3.1415926.love/arklab-geoai/base.html#biodiversity" target="_blank" rel="noopener">方舟实验室 · 湿地生物多样性</a> · <a href="https://3.1415926.love/arklab-geoai/ark.html" target="_blank" rel="noopener">黄河生态方舟</a></p>
+      </div>
+    </details>
+  </div>
+
+</section>
+
+<div class="foot" id="footStamp">水鸟定位</div>
+</div>
+
+<nav class="tabs" id="tabs">
+  <div class="tab on" data-p="photo">
+    <svg viewBox="0 0 24 24"><path d="M3 8.5h3.2l1.4-2h8.8l1.4 2H21v10H3z"/><circle cx="12" cy="13.5" r="3.4"/></svg>
+    拍照
+  </div>
+  <div class="tab" data-p="locate">
+    <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7.2"/><circle cx="12" cy="12" r="2.2"/><path d="M12 2v3.4M12 18.6V22M2 12h3.4M18.6 12H22"/></svg>
+    定位
+  </div>
+  <div class="tab" data-p="report">
+    <svg viewBox="0 0 24 24"><path d="M12 16.5V4.2"/><path d="M7.4 8.6 12 4l4.6 4.6"/><path d="M4 15.5V20h16v-4.5"/></svg>
+    上报
+  </div>
+  <div class="tab" data-p="records">
+    <svg viewBox="0 0 24 24"><path d="M5 4.5h14v15H5z"/><path d="M8.4 9h7.2M8.4 12.6h7.2M8.4 16.2h4.4"/></svg>
+    地图
+  </div>
+</nav>
+<script>
+"use strict";
+
+/* 构建信息（由 build.js 注入，勿手改） */
+var BUILD = {
+  tech: '5e2a2e8',
+  art:  '5b1f117',
+  time: '2026-11-30 16:53:16',
+  files: ["tech.config.js","tech.geo.js","tech.data.js","tech.ocr.js","tech.app.js"]
+};
+
+/* ─── 配置与常量 · packs/tech/tech.config.js ─── */
+/* 技术包 · 01 配置与常量 ------------------------------------------------
+   改这里：上报地址、算法默认参数、OCR 阈值。不含任何视觉代码。 */
+"use strict";
+/* ================= 常量与工具 ================= */
+const D2R = Math.PI/180, R2D = 180/Math.PI;
+const $ = id => document.getElementById(id);
+const val = id => { const v = $(id).value.trim(); return v === "" ? null : parseFloat(v); };
+const REPORT_URL = "https://3.1415926.love/report/";
+
+function mPerDeg(lat){
+  const p = lat*D2R;
+  return { lat:111132.92-559.82*Math.cos(2*p)+1.175*Math.cos(4*p)-0.0023*Math.cos(6*p),
+           lon:111412.84*Math.cos(p)-93.5*Math.cos(2*p)+0.118*Math.cos(4*p) };
+}
+function toENU(lat0,lon0,lat,lon){ const m=mPerDeg(lat0); return {e:(lon-lon0)*m.lon, n:(lat-lat0)*m.lat}; }
+function fromENU(lat0,lon0,e,n){ const m=mPerDeg(lat0); return {lat:lat0+n/m.lat, lon:lon0+e/m.lon}; }
+const GCJ_A=6378245.0, GCJ_EE=0.00669342162296594323;
+function outOfChina(lat,lon){ return !(lon>73.66&&lon<135.05&&lat>3.86&&lat<53.55); }
+function tLat(x,y){ let r=-100+2*x+3*y+0.2*y*y+0.1*x*y+0.2*Math.sqrt(Math.abs(x)); r+=(20*Math.sin(6*x*Math.PI)+20*Math.sin(2*x*Math.PI))*2/3; r+=(20*Math.sin(y*Math.PI)+40*Math.sin(y/3*Math.PI))*2/3; r+=(160*Math.sin(y/12*Math.PI)+320*Math.sin(y*Math.PI/30))*2/3; return r; }
+function tLon(x,y){ let r=300+x+2*y+0.1*x*x+0.1*x*y+0.1*Math.sqrt(Math.abs(x)); r+=(20*Math.sin(6*x*Math.PI)+20*Math.sin(2*x*Math.PI))*2/3; r+=(20*Math.sin(x*Math.PI)+40*Math.sin(x/3*Math.PI))*2/3; r+=(150*Math.sin(x/12*Math.PI)+300*Math.sin(x/30*Math.PI))*2/3; return r; }
+function wgs2gcj(lat,lon){
+  if(outOfChina(lat,lon)) return {lat,lon};
+  let dLat=tLat(lon-105,lat-35), dLon=tLon(lon-105,lat-35);
+  const rl=lat/180*Math.PI; let m=Math.sin(rl); m=1-GCJ_EE*m*m; const sq=Math.sqrt(m);
+  dLat=(dLat*180)/((GCJ_A*(1-GCJ_EE))/(m*sq)*Math.PI);
+  dLon=(dLon*180)/(GCJ_A/sq*Math.cos(rl)*Math.PI);
+  return {lat:lat+dLat, lon:lon+dLon};
+}
+function wrapPi(a){ while(a>Math.PI)a-=2*Math.PI; while(a<-Math.PI)a+=2*Math.PI; return a; }
+
+/* ─── 大地测量与解算 · packs/tech/tech.geo.js ─── */
+/* 技术包 · 02 大地测量与解算 --------------------------------------------
+   坐标解析、WGS84→GCJ-02、ENU 投影、双站加权最小二乘交会、误差椭圆。 */
+/* ================= 粘贴解析 ================= */
+function parseCoordText(txt){
+  if(!txt) return null; const t=txt.trim();
+  if(/[°º′’'"″]/.test(t)){
+    const tokens=t.match(/-?\d+(?:\.\d+)?|[NSEWnsew]/g); if(!tokens) return null;
+    const groups=[]; let cur=[],pend=null,held=null;
+    for(const tk of tokens){
+      if(/^[NSEWnsew]$/.test(tk)){ const h=tk.toUpperCase();
+        if(held){held.hemi=h;groups.push(held);held=null;cur=[];pend=null;}
+        else if(cur.length){groups.push({nums:cur,hemi:h});cur=[];pend=null;}
+        else pend=h;
+      } else { if(held){groups.push(held);held=null;}
+        cur.push(parseFloat(tk)); if(cur.length===3){held={nums:cur.slice(),hemi:pend};cur=[];pend=null;} }
+    }
+    if(held)groups.push(held); if(cur.length)groups.push({nums:cur,hemi:pend});
+    if(groups.length<2) return null;
+    const dec=g=>{const n=g.nums;const v=Math.abs(n[0])+(n[1]?n[1]/60:0)+(n[2]?n[2]/3600:0);return (n[0]<0||g.hemi==='S'||g.hemi==='W')?-v:v;};
+    return finish(groups[0],groups[1],dec);
+  }
+  const hemis=(t.match(/[NSEWnsew]/g)||[]).map(h=>h.toUpperCase());
+  const nums=(t.match(/-?\d+(?:\.\d+)?/g)||[]).map(parseFloat);
+  if(nums.length<2) return null;
+  const a={nums:[nums[0]],hemi:hemis[0]||null}, b={nums:[nums[1]],hemi:hemis[1]||null};
+  const dec=g=>{const v=Math.abs(g.nums[0]);return (g.nums[0]<0||g.hemi==='S'||g.hemi==='W')?-v:v;};
+  return finish(a,b,dec);
+}
+function finish(a,b,dec){
+  const isLat=g=>g.hemi==='N'||g.hemi==='S', isLon=g=>g.hemi==='E'||g.hemi==='W';
+  let lat,lon;
+  if(isLat(a)||isLon(b)){lat=dec(a);lon=dec(b);}
+  else if(isLat(b)||isLon(a)){lat=dec(b);lon=dec(a);}
+  else{lat=dec(a);lon=dec(b); if(Math.abs(lat)>90&&Math.abs(lon)<=90){const t=lat;lat=lon;lon=t;}}
+  if(!isFinite(lat)||!isFinite(lon))return null;
+  if(Math.abs(lat)>90||Math.abs(lon)>180)return null;
+  return {lat,lon};
+}
+
+/* ================= 定位解算 ================= */
+function solvePos(stations,opt){
+  const o={lat:stations[0].lat,lon:stations[0].lon};
+  const S=stations.map((s,i)=>{const p=toENU(o.lat,o.lon,s.lat,s.lon);return {...s,e:p.e,n:p.n,idx:i};});
+  const obs=[];
+  S.forEach(s=>{
+    if(s.dist!=null&&isFinite(s.dist)&&s.dist>0){ const h=opt.eye||0; s.hdist=opt.eyeCorrect?Math.sqrt(Math.max(s.dist*s.dist-h*h,1)):s.dist; obs.push({k:'r',i:s.idx,val:s.hdist,sig:opt.sigD}); }
+    if(s.bear!=null&&isFinite(s.bear)){ s.bTrue=((s.bear+opt.decl)%360+360)%360*D2R; obs.push({k:'b',i:s.idx,val:s.bTrue,sig:opt.sigB*D2R}); }
+  });
+  let g=null;
+  for(const s of S){ if(s.hdist&&s.bTrue!==undefined){ g={x:s.e+s.hdist*Math.sin(s.bTrue),y:s.n+s.hdist*Math.cos(s.bTrue)}; break; } }
+  if(!g){ const s=S.find(x=>x.hdist); if(s) g={x:s.e+s.hdist,y:s.n};
+    else if(S.length>=2&&S[0].bTrue!==undefined&&S[1].bTrue!==undefined){
+      const A1={x:Math.sin(S[0].bTrue),y:Math.cos(S[0].bTrue)},A2={x:Math.sin(S[1].bTrue),y:Math.cos(S[1].bTrue)};
+      const det=A1.x*(-A2.y)-A1.y*(-A2.x); if(Math.abs(det)<1e-9) return {error:'两条视线几乎平行，无法交会'};
+      const dx=S[1].e-S[0].e,dy=S[1].n-S[0].n,t1=(dx*(-A2.y)-dy*(-A2.x))/det;
+      g={x:S[0].e+t1*A1.x,y:S[0].n+t1*A1.y};
+    } else return {error:'至少填一个距离（或两个方位角）才能解算'};
+  }
+  let x=g.x,y=g.y,N=null;
+  for(let it=0;it<15;it++){
+    let n11=0,n12=0,n22=0,b1=0,b2=0;
+    for(const ob of obs){ const s=S[ob.i]; const dx=x-s.e,dy=y-s.n; let rr=Math.hypot(dx,dy); if(rr<0.01)rr=0.01;
+      let res,ax,ay;
+      if(ob.k==='r'){res=ob.val-rr;ax=dx/rr;ay=dy/rr;}
+      else{const th=Math.atan2(dx,dy);res=wrapPi(ob.val-th);ax=dy/(rr*rr);ay=-dx/(rr*rr);}
+      const w=1/(ob.sig*ob.sig); n11+=w*ax*ax;n12+=w*ax*ay;n22+=w*ay*ay;b1+=w*ax*res;b2+=w*ay*res; }
+    N={n11,n12,n22};
+    const det=n11*n22-n12*n12;
+    if(!isFinite(det)||Math.abs(det)<1e-10) return {error:'观测几何退化：两站间距过小或视线共线，横向精度无法解算。请拉开站位。'};
+    const dxs=( n22*b1-n12*b2)/det, dys=(-n12*b1+n11*b2)/det;
+    x+=dxs;y+=dys; if(Math.hypot(dxs,dys)<1e-3)break;
+  }
+  const det=N.n11*N.n22-N.n12*N.n12, cxx=N.n22/det, cxy=-N.n12/det, cyy=N.n11/det;
+  const tr=cxx+cyy, dt=cxx*cyy-cxy*cxy, disc=Math.sqrt(Math.max(tr*tr/4-dt,0));
+  const l1=tr/2+disc, l2=Math.max(tr/2-disc,0), major=Math.sqrt(l1), minor=Math.sqrt(l2);
+  const ang=0.5*Math.atan2(2*cxy,cxx-cyy), majorAz=((90-ang*R2D)%360+360)%360;
+  const tp=fromENU(o.lat,o.lon,x,y);
+  const per=S.map(s=>{const dx=x-s.e,dy=y-s.n;return {d:Math.hypot(dx,dy),az:((Math.atan2(dx,dy)*R2D)%360+360)%360};});
+  let cross=null;
+  if(S.length>=2&&per[0].d>1&&per[1].d>1){ const a1=Math.atan2(x-S[0].e,y-S[0].n),a2=Math.atan2(x-S[1].e,y-S[1].n); cross=Math.abs(wrapPi(a1-a2))*R2D; }
+  return { lat:tp.lat,lon:tp.lon,gcj:wgs2gcj(tp.lat,tp.lon),e:x,n:y,per,cross,
+    ell:{major,minor,az:majorAz}, cep95:2.4477*Math.sqrt((l1+l2)/2), S,obs,
+    lateral:per[0].d*Math.tan(opt.sigB*D2R), sigD:opt.sigD, sigB:opt.sigB };
+}
+
+/* ─── 数据层（物种 / 河段） · packs/tech/tech.data.js ─── */
+/* 技术包 · 03 数据层（两包共享的数据契约） --------------------------------
+   这里是"事实"，不是"样子"。
+   · 技术包把它用于识别 / 统计 / 导出；
+   · 美化包把它渲染成地图与图鉴；
+   美术同事改配色排版不必碰这个文件；技术同事加物种也不必改渲染代码。
+   数据来源：郑州黄河湿地省级自然保护区公开资料 + 方舟实验室 arklab-geoai。
+   坐标为示意位置（保护区实测点位，公开精度），仅用于空间分布表达。           */
+
+const RESERVE = {
+  name: '郑州黄河湿地省级自然保护区',
+  area: 374.4,          // km²
+  length: 158.5,        // km
+  core: 98.4,           // km²
+  birds: 283,           // 野生鸟类种数
+  class1: 10,           // 国家一级
+  class2: 34,           // 国家二级
+  since: 2004,
+  // 保护区自西向东跨六个县区
+  counties: ['巩义', '荥阳', '惠济', '金水', '郑东新区', '中牟']
+};
+
+/* 经纬度窗口：示意图把 112.96–114.12°E × 34.735–34.975°N 线性铺满 1000×340 画布。
+   所有点位坐标由这一组常量反算，保证"地图上的点"与"GPS 记录"永远对得上。 */
+const LON0 = 112.96, LON1 = 114.12, LAT0 = 34.735, LAT1 = 34.975;
+const MAP_W = 1000, MAP_H = 420;
+
+/* 监测点位：x/y 是画布坐标（西→东），lon/lat 由 x/y 反算，二者始终一致。
+   key 指向该点位的代表物种（决定点位颜色与季节消长）。 */
+const STATIONS = [
+  { id:'gy',  x:  92, y:306, name:'巩义 · 伊洛河口', type:'河口',      key:'goose', major:true,   note:'伊洛河入黄口，浅滩与沙洲交替，雁鸭类停歇地。' },
+  { id:'xy',  x: 232, y:258, name:'荥阳 · 汜水口',   type:'滩涂',      key:'spoonbill',note:'汜水入黄处，退水后露出大面积泥滩。' },
+  { id:'ns',  x: 372, y:218, name:'惠济 · 南裹头',   type:'河道',      key:'crane',   note:'黄河中下游分界附近，游荡型河道与沙洲。' },
+  { id:'hyk', x: 508, y:182, name:'惠济 · 花园口',   type:'核心区',    key:'swan', major:true,    note:'保护区核心区，水面开阔，天鹅与雁鸭类越冬集群。' },
+  { id:'md',  x: 632, y:216, name:'金水 · 马渡',     type:'湿地',      key:'stork',   note:'河湾湿地与芦苇荡，鹭类、鹳类隐蔽栖息。' },
+  { id:'ymh', x: 748, y:256, name:'郑东 · 雁鸣湖',   type:'湖泊',      key:'crane', major:true,   note:'黄河故道积水成湖，冬季水鸟密度最高。' },
+  { id:'lcg', x: 872, y:292, name:'中牟 · 狼城岗',   type:'农田+滩区', key:'bustard', major:true, note:'滩区农田与草地交错，大鸨、灰鹤越冬觅食。' },
+  { id:'zme', x: 946, y:336, name:'中牟 · 东漳',     type:'滩涂',      key:'mallard', note:'保护区东端，候鸟迁飞通道上的补给点。' }
+];
+STATIONS.forEach(st=>{
+  st.lon = LON0 + st.x / MAP_W * (LON1 - LON0);
+  st.lat = LAT1 - st.y / MAP_H * (LAT1 - LAT0);
+});
+
+/* 物种库。m = 12 个月的遇见指数 0–10（0 = 不在本地）。
+   level: 1 = 国家一级, 2 = 国家二级, 3 = 三有名录/常见种 */
+const SPECIES = [
+  { id:'spoonbill', cn:'白琵鹭', en:'Eurasian Spoonbill', la:'Platalea leucorodia',
+    level:2, len:'70–95 cm', tag:'勺嘴滤食',
+    m:[0,1,3,6,8,6,4,3,6,8,7,4],
+    id_hint:'黑色勺状长嘴在浅水中左右摆动滤食，飞行时颈腿伸直。',
+    habitat:'浅水滩涂、鱼塘、河口沙洲', best:'3–5 月 / 9–11 月迁徙季',
+    fact:'常与白鹭、苍鹭混群，靠"群体扫荡"把鱼虾赶进浅水再滤食。' },
+
+  { id:'crane', cn:'灰鹤', en:'Common Crane', la:'Grus grus',
+    level:2, len:'100–120 cm', tag:'越冬主力',
+    m:[7,7,5,3,1,0,0,0,1,4,7,9],
+    id_hint:'全身灰褐，头顶有红色裸皮，颈长腿长，飞行时排成人字。',
+    habitat:'开阔滩涂、收割后的农田', best:'11–3 月越冬期',
+    fact:'清晨集体飞往农田觅食，傍晚成群返回河滩夜栖，来回路线很固定。' },
+
+  { id:'stork', cn:'黑鹳', en:'Black Stork', la:'Ciconia nigra',
+    level:1, len:'95–110 cm', tag:'一级·罕见',
+    m:[0,2,5,4,2,0,0,0,2,5,3,1],
+    id_hint:'黑羽白腹、红嘴红腿，飞行时颈前伸、腿远伸，翼下白色。',
+    habitat:'滩涂浅水、河湾崖壁附近', best:'3–5 月 / 9–10 月',
+    fact:'性极机警，人未靠近便起飞，是湿地干扰强度的指示物种。' },
+
+  { id:'bustard', cn:'大鸨', en:'Great Bustard', la:'Otis tarda',
+    level:1, len:'75–105 cm', tag:'一级·旗舰',
+    m:[8,8,6,3,0,0,0,0,0,2,6,9],
+    id_hint:'体型粗壮，棕褐色带黑斑，颈长腿壮，多在草地步行不常飞。',
+    habitat:'开阔草地、滩区农田', best:'11–2 月',
+    fact:'中国境内最重飞行鸟类之一，越冬集群但极怕人，需远距离观察。' },
+
+  { id:'goose', cn:'雁群', en:'Bean/Greylag/Swan Goose', la:'Anser fabalis · A. anser · A. cygnoides',
+    level:2, len:'70–90 cm', tag:'混群取食',
+    m:[9,8,6,3,1,0,0,0,2,5,8,10],
+    id_hint:'豆雁、灰雁、鸿雁混群，迁飞时排一字或人字，叫声低沉。',
+    habitat:'滩区农田、浅水沼泽', best:'10–3 月',
+    fact:'清晨与傍晚两次往返农田取食，是滩区农田"人鸟共存"的关键物种。' },
+
+  { id:'swan', cn:'大天鹅', en:'Whooper Swan', la:'Cygnus cygnus',
+    level:2, len:'140–165 cm', tag:'越冬贵客',
+    m:[6,6,4,1,0,0,0,0,0,3,6,8],
+    id_hint:'全身洁白，嘴基柠檬黄延伸成尖角，颈长常伸直。',
+    habitat:'开阔深水面、湖湾', best:'11–2 月',
+    fact:'起飞需在水面助跑，因此特别依赖不被干扰的连续水面。' },
+
+  { id:'mallard', cn:'绿头鸭', en:'Mallard', la:'Anas platyrhynchos',
+    level:3, len:'50–65 cm', tag:'全年可见',
+    m:[8,8,7,6,6,5,5,5,6,7,8,9],
+    id_hint:'雄鸟头颈墨绿、白色颈环、黄色嘴；雌鸟通体褐色带斑。',
+    habitat:'各类水域，几乎无处不在', best:'全年',
+    fact:'城市公园与黄河滩区都有，是初学观鸟最容易上手的"入门物种"。' },
+
+  { id:'craneS', cn:'白鹤', en:'Siberian Crane', la:'Leucogeranus leucogeranus',
+    level:1, len:'130–140 cm', tag:'极危',
+    m:[0,1,3,2,0,0,0,0,1,3,2,1],
+    id_hint:'通体白色，脸至头顶鲜红，飞行时仅翼尖黑色。',
+    habitat:'浅水沼泽、藕塘', best:'3–4 月 / 10–11 月',
+    fact:'全球极危物种，迁徙途经黄河下游，一次记录即具重要价值。' }
+];
+
+/* 保护等级配色语义（不是颜色值，只是"等级→语义名"，由美化包决定实际色） */
+const LVL = { 1:'crit', 2:'warn', 3:'common' };
+const LVL_TEXT = { 1:'国家一级', 2:'国家二级', 3:'三有名录' };
+
+/* 月份 → 季节名（美化包用于地图标题） */
+const SEASON = ['冬季','冬季','春季','春季','春季','夏季','夏季','夏季','秋季','秋季','秋季','冬季'];
+
+/* 供美化包直接调用的只读数据门面 */
+const TECH = {
+  MAP_W, MAP_H,
+  reserve: RESERVE,
+  stations: STATIONS,
+  species: SPECIES,
+  lvl: LVL_TEXT,
+  season: SEASON,
+  coord: { lon0: LON0, lon1: LON1, lat0: LAT0, lat1: LAT1 },
+  /* 某物种在某月的遇见指数 */
+  sighting(sp, month){ return (sp.m && sp.m[month-1]) || 0; },
+  /* 当月可遇物种：按指数降序 */
+  inSeason(month){
+    return SPECIES.map(s => ({ s, v: (s.m && s.m[month-1]) || 0 }))
+      .filter(o => o.v > 0).sort((a,b) => b.v - a.v);
+  },
+  /* 经纬度 → 示意画布坐标（0–1000 × 0–340） */
+  project(lon, lat){
+    const x = (lon - LON0) / (LON1 - LON0) * MAP_W;
+    const y = (LAT1 - lat) / (LAT1 - LAT0) * MAP_H;
+    return { x: Math.max(-40, Math.min(1040, x)), y: Math.max(-40, Math.min(380, y)) };
+  }
+};
+
+/* ─── 测距识别 · packs/tech/tech.ocr.js ─── */
+/* 技术包 · 04 测距识别（GQ35L OSD） -------------------------------------
+   ROI 裁剪 → 阈值扫描 → 行带/列投影切字 → m 锚定 → 10×14 模板匹配。 */
+/* ================= OCR：GQ35L OSD 测距识别引擎 v2 =================
+ * 针对 GQ35L 微影户外实拍校准（4 张真实照片实测 4/4 正确）：
+ *   · 读数固定渲染在画面右上角：「距离：XX m」，白色字、深色半透明底。
+ *   · 关键教训 1：不能对整幅图做白色阈值——白热模式的场景本身大量发白，
+ *     会把 OSD 行与场景行合并成大行，导致宽高比全错、彻底认不出来。
+ *   · 关键教训 2：不能缩放图像——任何插值都会糊掉 1~2px 的细笔画。
+ * 做法：右上角 ROI 内按原尺寸取样 → 阈值扫描 → 行带切分 → 列投影切块
+ *      → 以「m」单位或冒号为锚点 → 10×14 网格模板匹配（含 ±1 格容差）。
+ */
+const OSD_TPL = {
+  '0':["0001111100","0011111110","0110000110","1110000011","1100000011","1100000011","1100000011","1100000011","1100000011","1100000011","1110000011","0110000010","0111001110","0011111100"],
+  '1':["0000110000","0001111000","1111011000","0000011000","0000011000","0000011000","0000011000","0000011000","0000011000","0000011000","0000011000","0000011000","0000001000","1111111111"],
+  '2':["0001111100","0111111110","0100000011","0000000011","0000000011","0000000011","0000000110","0000001110","0000001100","0000111000","0001100000","0011000000","0110000000","1111111111"],
+  '3':["0111111000","1111111100","0000000110","0000000110","0000000110","0000001100","0011111000","0011111100","0000000110","0000000111","0000000011","0000000110","1100001110","1111111000"],
+  '4':["0000001100","0000011100","0000011100","0000111100","0001101100","0001001100","0011001100","0110001100","0100001100","1111111111","1111111110","0000001100","0000001100","0000001100"],
+  '5':["0111111110","0111111110","0110000000","0110000000","0110000000","0111110000","0111111100","0000000110","0000000111","0000000011","0000000011","0000000110","1100001110","0111111000"],
+  '6':["0001111111","0011100011","0111000000","0110000000","0110000000","0110000000","1111111110","1111101110","1110000011","1110000011","0110000011","0110000011","0110000011","0111111110"],
+  '7':["1111111111","1111111111","0000000111","0000000110","0000001100","0000001100","0000011100","0000011000","0000011000","0000111000","0000110000","0001100000","0000100000","0011000000"],
+  '8':["0001111100","0011111110","0110000110","0110000110","0110000110","0011001110","0001111100","0011111100","0111000110","1110000011","1100000011","1100000011","0111000110","0011111100"],
+  '9':["0011111100","0111000100","1100000110","1100000011","1100000011","1100000011","1110000011","0111111111","0001111111","0000000011","0000000011","0000000111","0000000110","0111111100"]
+};
+const OSD_GW=10, OSD_GH=14;
+const OSD_THRS=[212,200,188,228,236];
+
+/* 候选取样窗口（相对画面尺寸）：GQ35L 读数固定右上角，故优先窄窗口 */
+const OSD_ROIS=[
+  {x0:0.72,y0:0.02,x1:1.00,y1:0.20,colon:true},   // 主窗口
+  {x0:0.72,y0:0.17,x1:1.00,y1:0.36,colon:false},  // 读数略低时
+  {x0:0.50,y0:0.02,x1:1.00,y1:0.16,colon:false},  // 读数偏左时
+  {x0:0.00,y0:0.00,x1:1.00,y1:0.14,colon:false}   // 顶部整条兜底
+];
+
+/* 白色掩码：min(r,g,b) >= thr（OSD 白字对三通道都亮） */
+function osdMask(data,W,H,thr){
+  const mask=new Uint8Array(W*H);
+  for(let p=0,i=0;p<W*H;p++,i+=4){
+    const r=data[i],g=data[i+1],b=data[i+2];
+    const m = r<g ? (r<b?r:b) : (g<b?g:b);
+    if(m>=thr) mask[p]=1;
+  }
+  return mask;
+}
+
+/* 行方向切带（连续含白像素的行） */
+function osdBands(mask,W,H,minH){
+  const out=[]; let s=-1;
+  for(let y=0;y<H;y++){
+    let c=0;
+    for(let x=0;x<W;x++) c+=mask[y*W+x];
+    if(c>0){ if(s<0)s=y; }
+    else if(s>=0){ if(y-s>=minH) out.push([s,y-1]); s=-1; }
+  }
+  if(s>=0 && H-s>=minH) out.push([s,H-1]);
+  return out;
+}
+
+/* 带内按列投影切块 */
+function osdSegs(mask,W,y0,y1){
+  const cols=new Int32Array(W);
+  for(let y=y0;y<=y1;y++) for(let x=0;x<W;x++) cols[x]+=mask[y*W+x];
+  const out=[]; let s=-1;
+  for(let x=0;x<W;x++){
+    if(cols[x]>0){ if(s<0)s=x; }
+    else if(s>=0){ out.push([s,x-1]); s=-1; }
+  }
+  if(s>=0) out.push([s,W-1]);
+  return out;
+}
+
+/* 归一化到 10×14 网格（先做行方向紧致裁剪去留白） */
+function osdGrid(mask,W,y0,y1,x0,x1){
+  let ty0=-1,ty1=-1;
+  for(let y=y0;y<=y1;y++){
+    let has=false;
+    for(let x=x0;x<=x1;x++){ if(mask[y*W+x]){has=true;break;} }
+    if(has){ if(ty0<0)ty0=y; ty1=y; }
+  }
+  if(ty0<0) return null;
+  const h=ty1-ty0+1, w=x1-x0+1;
+  const g=[];
+  for(let gy=0;gy<OSD_GH;gy++){
+    let line='';
+    for(let gx=0;gx<OSD_GW;gx++){
+      const sx=x0+Math.floor(gx/OSD_GW*w), ex=Math.max(sx+1, x0+Math.floor((gx+1)/OSD_GW*w));
+      const sy=ty0+Math.floor(gy/OSD_GH*h), ey=Math.max(sy+1, ty0+Math.floor((gy+1)/OSD_GH*h));
+      let s=0,t=0;
+      for(let y=sy;y<Math.min(ey,ty1+1);y++) for(let x=sx;x<Math.min(ex,x1+1);x++){t++;s+=mask[y*W+x];}
+      line += (t && s/t>=0.35) ? '1':'0';
+    }
+    g.push(line);
+  }
+  return g;
+}
+
+/* 模板比对：允许 ±1 格横向平移，吸收切块定位误差 */
+function osdMatch(mask,W,y0,y1,x0,x1){
+  const g=osdGrid(mask,W,y0,y1,x0,x1);
+  if(!g) return null;
+  let bestC=0,bestCh=null;
+  for(const ch in OSD_TPL){
+    const t=OSD_TPL[ch];
+    for(let sh=-1;sh<=1;sh++){
+      let same=0,n=0;
+      for(let y=0;y<OSD_GH;y++) for(let x=0;x<OSD_GW;x++){
+        const tx=x-sh;
+        if(tx>=0&&tx<OSD_GW){ n++; if(g[y][x]===t[y][tx]) same++; }
+      }
+      const c=same/n;
+      if(c>bestC){ bestC=c; bestCh=ch; }
+    }
+  }
+  return bestCh?{char:bestCh,conf:bestC}:null;
+}
+
+/* 判断窄块是否为小数点（垂直跨度极小、位于基线附近） */
+function osdIsDot(mask,W,x0,x1,y0,y1){
+  const h=y1-y0+1;
+  if(h<6) return false;
+  let minY=h,maxY=-1,tot=0;
+  for(let y=y0;y<=y1;y++) for(let x=x0;x<=x1;x++){
+    if(mask[y*W+x]){ tot++; const ry=y-y0; if(ry<minY)minY=ry; if(ry>maxY)maxY=ry; }
+  }
+  if(tot<2||maxY<0) return false;
+  const span=maxY-minY+1;
+  return span < h*0.42 && (minY+maxY)/2 > h*0.40;
+}
+
+/* 在单个 ROI 内读取测距 */
+function osdReadRoi(data,W,H,Hfull,allowColon){
+  let glob=null;
+  for(const thr of OSD_THRS){
+    const mask=osdMask(data,W,H,thr);
+    const bands=osdBands(mask,W,H,9);
+    for(const [a,b] of bands){
+      const h=b-a+1;
+      if(h>Hfull*0.10) continue;
+      const hr=h/Hfull;
+      const hpen=(hr>=0.026&&hr<=0.062)?0:-0.12;
+      const segs=osdSegs(mask,W,a,b);
+      const items=segs.map(([sx,ex])=>{
+        const w=ex-sx+1, asp=w/h;
+        let t='other';
+        if(asp>=0.22&&asp<=0.62&&w>=4) t='digit';
+        else if(asp>0.62&&asp<=0.98) t='unit';
+        else if(asp<0.22) t='thin';
+        return {x0:sx,x1:ex,type:t};
+      });
+      const cands=[];
+      // 锚点①：行内最右的 m 单位，向左收集紧邻「数字/小数点」
+      for(let i=0;i<items.length;i++){
+        if(items[i].type!=='unit') continue;
+        let tailOk=true;
+        for(let k=i+1;k<items.length;k++){
+          const tk=items[k].type;
+          if(tk==='digit'||tk==='unit'||tk==='thin'){ tailOk=false; break; }
+        }
+        if(!tailOk) continue;
+        const toks=[];
+        for(let j=i-1;j>=0;j--){
+          const it=items[j];
+          if(it.type==='digit') toks.unshift({kind:'d',it});
+          else if(it.type==='thin' && osdIsDot(mask,W,it.x0,it.x1,a,b)) toks.unshift({kind:'.',it});
+          else break;
+        }
+        if(toks.length) cands.push({toks,bonus:0.20});
+      }
+      // 锚点②（兜底）：右上区域的冒号，向右收集数字
+      if(allowColon){
+        for(let i=0;i<items.length;i++){
+          if(items[i].type!=='thin') continue;
+          if(osdIsDot(mask,W,items[i].x0,items[i].x1,a,b)) continue;   // 小数点不当锚点
+          const toks=[];
+          for(let j=i+1;j<Math.min(i+6,items.length);j++){
+            const it=items[j];
+            if(it.type==='digit') toks.push({kind:'d',it});
+            else if(it.type==='thin' && osdIsDot(mask,W,it.x0,it.x1,a,b) && toks.length) toks.push({kind:'.',it});
+            else break;
+          }
+          if(toks.length) cands.push({toks,bonus:0});
+        }
+      }
+      for(const {toks,bonus} of cands){
+        const dToks=toks.filter(t=>t.kind==='d');
+        const dotCnt=toks.length-dToks.length;
+        const maxDigits = dotCnt ? 4 : 3;
+        if(!dToks.length || dToks.length>maxDigits || dotCnt>1) continue;
+        // 小数点只能出现在数字之间
+        if(dotCnt===1 && (toks[0].kind==='.' || toks[toks.length-1].kind==='.')) continue;
+        // 相邻字符须紧邻（间隙 < 0.6 行高）
+        let gapOk=true;
+        for(let k=0;k<toks.length-1;k++){
+          if(toks[k+1].it.x0 - toks[k].it.x1 - 1 > h*0.6){ gapOk=false; break; }
+        }
+        if(!gapOk) continue;
+        // 数字宽度须同量级（排除 m 被切碎后误当数字）
+        if(dToks.length>1){
+          const ws=dToks.map(t=>t.it.x1-t.it.x0+1).sort((p,q)=>p-q);
+          if(ws[ws.length-1] > ws[0]*2.2) continue;
+        }
+        // 逐个匹配
+        const chars=[]; let confSum=0, confN=0, bad=false;
+        for(const t of dToks){
+          const r=osdMatch(mask,W,a,b,t.it.x0,t.it.x1);
+          if(!r||r.conf<0.66){ bad=true; break; }
+          chars.push(r.char); confSum+=r.conf; confN++;
+        }
+        if(bad||!confN) continue;
+        let str='', di=0;
+        for(const t of toks) str += (t.kind==='.') ? '.' : chars[di++];
+        const val=parseFloat(str);
+        if(!isFinite(val)||val<0.5||val>3000) continue;
+        const score = confSum/confN + bonus + hpen;
+        if(!glob || score>glob.conf){
+          glob={value:val, conf:score, thr, band:[a,b], raw:str};
+        }
+      }
+    }
+    if(glob && glob.conf>=0.92) return glob;
+  }
+  return glob;
+}
+
+/* 入口：对一张已解码的图片做识别，结果写回对应站位（复用同一块画布，减少 GC 抖动） */
+let _ocrCv=null, _ocrG=null;
+function runOCRImage(img, stn){
+  const note=$('ocrNote');
+  const target=stn||curStn;
+  const W0=img.naturalWidth||img.width, H0=img.naturalHeight||img.height;
+  let best=null;
+  for(const r of OSD_ROIS){
+    const sx=Math.floor(W0*r.x0), sy=Math.floor(H0*r.y0);
+    const ex=Math.min(W0, Math.ceil(W0*r.x1)), ey=Math.min(H0, Math.ceil(H0*r.y1));
+    const w=ex-sx, h=ey-sy;
+    if(w<24||h<12) continue;
+    if(!_ocrCv){ _ocrCv=document.createElement('canvas'); _ocrG=_ocrCv.getContext('2d',{willReadFrequently:true}); }
+    if(_ocrCv.width!==w||_ocrCv.height!==h){ _ocrCv.width=w; _ocrCv.height=h; }
+    _ocrG.imageSmoothingEnabled=false;
+    _ocrG.clearRect(0,0,w,h);
+    _ocrG.drawImage(img, sx,sy,w,h, 0,0,w,h);      // 1:1 像素拷贝，绝不缩放
+    const id=_ocrG.getImageData(0,0,w,h);
+    const res=osdReadRoi(id.data, w, h, H0, !!r.colon);
+    if(res && (!best || res.conf>best.conf)) best=res;
+    if(best && best.conf>=0.95) break;
+  }
+  if(best && best.value!=null){
+    const ids=STN_ID[target];
+    dualData[target].dist=best.value;
+    $(ids.dist).value=best.value;
+    note.style.display='block';
+    note.innerHTML=`<b>站位 ${target}：识别到测距 ${best.value} m</b>（置信度 ${Math.round(Math.min(best.conf,1)*100)}%）。已回填，可照 OSD 复核或直接改。`;
+    updateStnStatus();
+  } else {
+    note.style.display='block';
+    note.innerHTML=`<b>站位 ${target} 未识别出测距。</b>确认右上角「距离：」读数完整，或在<b>斜距</b>框手填。`;
+    updateStnStatus();
+  }
+}
+
+function runOCR(src, stn){
+  if(src && typeof src!=='string'){ runOCRImage(src, stn); return; }
+  const img=new Image();
+  img.onload=()=>runOCRImage(img, stn);
+  img.onerror=()=>{ const n=$('ocrNote'); n.style.display='block'; n.innerHTML='图片解码失败，请换一张照片重试。'; updateStnStatus(); };
+  img.src=src;
+}
+
+/* ─── 业务编排 · packs/tech/tech.app.js ─── */
+/* 技术包 · 05 业务编排 ------------------------------------------------
+   解算 → 渲染 → 站位/照片流程 → 上报 → 记录存储。
+   只通过 id 与 data-* 触碰界面，从不写样式；视觉全部由美化包负责。 */
+
+/* ================= 定位渲染 ================= */
+const fmt=(v,n)=>(v==null||!isFinite(v))?'—':v.toFixed(n==null?1:n);
+const fmtLL=(lat,lon)=>`${fmt(lat,6)}, ${fmt(lon,6)}`;
+let last=null;
+
+function readInputs(){
+  const alatIn=$('alat').value.trim(); let alat=val('alat'),alon=val('alon');
+  if(/[NSEWnsew°]/.test(alatIn)){const p=parseCoordText(alatIn);if(p){alat=p.lat;alon=p.lon;}}
+  const bIn=$('blat').value.trim(); let blat=val('blat'),blon=val('blon');
+  if(/[NSEWnsew°]/.test(bIn)){const p=parseCoordText(bIn);if(p){blat=p.lat;blon=p.lon;}}
+  return { A:{lat:alat,lon:alon,dist:val('adist'),bear:val('abear')},
+    B:{lat:blat,lon:blon,dist:val('bdist'),bear:val('bbear')},
+    eye:val('eye')||0, decl:val('decl')||0, sigB:val('sigB')||5, sigD:val('sigD')||2 };
+}
+function calc(){
+  last=null;
+  $('errBox').innerHTML='';
+  const inp=readInputs(); const S=[];
+  if(inp.A.lat!=null&&inp.A.lon!=null)S.push(inp.A);
+  if(inp.B.lat!=null&&inp.B.lon!=null)S.push(inp.B);
+  if(!S.length){$('errBox').innerHTML='<div class="err">请先填站位 A 经纬度。</div>';return;}
+  if(S.length===1&&inp.A.dist==null&&inp.A.bear==null){$('errBox').innerHTML='<div class="err">至少填一个斜距或方位角。</div>';return;}
+  const r=solvePos(S,{eye:inp.eye,eyeCorrect:true,decl:inp.decl,sigB:inp.sigB,sigD:inp.sigD});
+  if(r.error){$('errBox').innerHTML=`<div class="err">${r.error}</div>`;$('modeTag').textContent='解算失败';return;}
+  last={r,inp}; render(r,inp);
+}
+function render(r,inp){
+  const dual=r.S.length>=2;
+  $('modeTag').textContent=dual?(r.obs.some(o=>o.k==='b')?'双站 · 距离+方位 最小二乘':'双站 · 纯测距交会'):'单站 · 极坐标';
+  $('oWgs').textContent=fmtLL(r.lat,r.lon);
+  $('oGcj').textContent=fmtLL(r.gcj.lat,r.gcj.lon);
+  $('oA').textContent=`${fmt(r.per[0].d,1)} m / ${fmt(r.per[0].az,1)}°`;
+  $('oB').textContent=r.per[1]?`${fmt(r.per[1].d,1)} m / ${fmt(r.per[1].az,1)}°`:'未使用';
+  $('oCross').textContent=r.cross==null?'—':`${fmt(r.cross,0)}°  ${r.cross>=30&&r.cross<=150?'(良好)':'(偏小/偏大)'}`;
+  $('oEll').textContent=`${fmt(r.ell.major,1)} × ${fmt(r.ell.minor,1)} m`;
+  $('oCep').textContent=`${fmt(r.cep95,1)} m`;
+  const adv=[];
+  if(!dual) adv.push(`<b>单站：</b>横向误差约 r×tan(σ)=${fmt(r.lateral,1)} m。要精确请加第二站，两圆交会不依赖罗盘精度。`);
+  else if(r.cross!=null&&(r.cross<30||r.cross>150)) adv.push(`<b>交会角 ${fmt(r.cross,0)}° 不理想：</b>两圆近乎相切，横向误差被放大。`);
+  if(inp.sigB>8) adv.push(`<b>σ方位 ${fmt(inp.sigB,0)}° 偏大：</b>先用罗盘标定校正再测。`);
+  if(dual&&r.cross!=null&&r.cross>=60&&r.cross<=120&&inp.sigB<=5) adv.push(`<b>几何良好：</b>不确定度约 ${fmt(r.ell.major,1)} m，可作调查/回访点位。`);
+  const box=$('advice');
+  if(adv.length){box.style.display='block';box.innerHTML=adv.join('<br>');}else box.style.display='none';
+  // 解算成功的涟漪动效（一次性，仅重绘一帧）
+  const out=$('out');
+  out.classList.remove('flash'); void out.offsetWidth; out.classList.add('flash');
+  requestAnimationFrame(()=>drawSketch(r));
+}
+
+/* ================= 事件：定位页 ================= */
+$('calc').onclick=calc;
+$('demo').onclick=()=>{ $('alat').value='30.268453';$('alon').value='120.155312';$('adist').value='186';$('abear').value='47';$('blat').value='30.269100';$('blon').value='120.156900';$('bdist').value='72';$('bbear').value='342';$('eye').value='1.6';$('decl').value='-5';$('sigB').value='5';$('sigD').value='2';calc(); };
+$('resetLoc').onclick=()=>{['alat','alon','adist','abear','blat','blon','bdist','bbear','memo'].forEach(id=>$(id).value='');$('errBox').innerHTML='';$('oWgs').textContent='—';};
+$('clearB').onclick=()=>{['blat','blon','bdist','bbear'].forEach(id=>$(id).value='');};
+
+function bindPaste(idA,idB){
+  $(idA).addEventListener('paste',e=>{const txt=(e.clipboardData||window.clipboardData).getData('text');const p=parseCoordText(txt);if(p){e.preventDefault();$(idA).value=p.lat.toFixed(7);$(idB).value=p.lon.toFixed(7);}});
+}
+bindPaste('alat','alon'); bindPaste('blat','blon');
+
+/* 定位：单次采样 + 静置取平均（watchPosition 累积 60 秒） */
+let watchId=null, avgSamples=[];
+function useHere(btn,idA,idB){
+  if(!navigator.geolocation){alert('当前浏览器不支持定位');return;}
+  btn.textContent='定位中…';
+  navigator.geolocation.getCurrentPosition(pos=>{
+    applyPos(idA,idB,pos);
+    btn.textContent=`±${Math.round(pos.coords.accuracy)}m`;
+    setTimeout(()=>btn.textContent='用当前GPS',4000);
+  },err=>{btn.textContent='定位失败';setTimeout(()=>btn.textContent='用当前GPS',3000);},
+  {enableHighAccuracy:true,timeout:15000,maximumAge:0});
+}
+function applyPos(idA,idB,pos){
+  $(idA).value=pos.coords.latitude.toFixed(7);
+  $(idB).value=pos.coords.longitude.toFixed(7);
+  if(window.__gpsStatus) window.__gpsStatus();
+}
+/* 静置取平均：连续 watch 采样，每 3 秒累加，60 秒后取算术平均写入（精度提升 2–3 倍） */
+function startAvg(btn,idA,idB){
+  if(watchId!=null) return;
+  avgSamples=[]; btn.textContent='取平均中…';
+  if(!navigator.geolocation){alert('不支持定位');return;}
+  watchId=navigator.geolocation.watchPosition(pos=>{
+    avgSamples.push({lat:pos.coords.latitude,lon:pos.coords.longitude,acc:pos.coords.accuracy});
+    btn.textContent=`采样 ${avgSamples.length}·${avgSamples.length*3}s`;
+    if(avgSamples.length>=20){ // 60 秒
+      const n=avgSamples.length;
+      const lat=avgSamples.reduce((s,p)=>s+p.lat,0)/n;
+      const lon=avgSamples.reduce((s,p)=>s+p.lon,0)/n;
+      const acc=avgSamples.reduce((s,p)=>s+p.acc,0)/n;
+      $(idA).value=lat.toFixed(7); $(idB).value=lon.toFixed(7);
+      navigator.geolocation.clearWatch(watchId); watchId=null;
+      btn.textContent=`已平均 ±${Math.round(acc)}m`;
+      setTimeout(()=>btn.textContent='重新取平均',4000);
+      if(window.__gpsStatus) window.__gpsStatus();
+    }
+  },()=>{ btn.textContent='定位失败'; if(watchId!=null){navigator.geolocation.clearWatch(watchId);watchId=null;} setTimeout(()=>btn.textContent='取平均',3000); },
+  {enableHighAccuracy:true,maximumAge:0});
+}
+$('useHereA').onclick=()=>useHere($('useHereA'),'alat','alon');
+$('avgA').onclick=()=>startAvg($('avgA'),'alat','alon');
+
+/* 打开页面即自动定位一次（若浏览器授权） */
+function autoLocateOnce(){
+  if(!navigator.geolocation) return;
+  navigator.geolocation.getCurrentPosition(pos=>{
+    applyPos('alat','alon',pos);
+    const b=$('useHereA'); b.textContent=`±${Math.round(pos.coords.accuracy)}m`;
+    setTimeout(()=>b.textContent='用当前GPS',4000);
+  },()=>{}, {enableHighAccuracy:true,timeout:12000,maximumAge:0});
+}
+
+$('copyWgs').onclick=()=>copy(last?`${last.r.lat.toFixed(6)}, ${last.r.lon.toFixed(6)}`:'',$('copyWgs'));
+$('copyGcj').onclick=()=>copy(last?`${last.r.gcj.lat.toFixed(6)}, ${last.r.gcj.lon.toFixed(6)}`:'',$('copyGcj'));
+function copy(t,btn){
+  if(!t)return;
+  const done=()=>{btn.textContent='已复制';btn.classList.add('copy-ok');setTimeout(()=>{btn.textContent=btn.dataset.orig;btn.classList.remove('copy-ok');},1600);};
+  /* iOS 只在 HTTPS 下暴露 navigator.clipboard；非安全上下文退回 execCommand */
+  const fallback=()=>{
+    const ta=document.createElement('textarea');
+    ta.value=t; ta.setAttribute('readonly','');
+    ta.style.cssText='position:fixed;top:0;left:0;width:1px;height:1px;opacity:0;';
+    document.body.appendChild(ta);
+    ta.select(); ta.setSelectionRange(0,t.length);
+    let ok=false;
+    try{ ok=document.execCommand('copy'); }catch(e){}
+    ta.remove();
+    if(ok){done();}else{window.prompt('长按全选复制：',t);}
+  };
+  if(navigator.clipboard&&window.isSecureContext){
+    navigator.clipboard.writeText(t).then(done).catch(fallback);
+  }else{
+    fallback();
+  }
+}
+
+/* 罗盘标定 */
+let calibVal=null;
+$('calib').onclick=()=>{
+  const la=val('alat'),lo=val('alon'),pl=val('plat'),po=val('plon'),meas=val('pmeas');
+  if([la,lo,pl,po,meas].some(v=>v==null)){alert('请填站位、地标经纬度与实测方位');return;}
+  const p=toENU(la,lo,pl,po),t=((Math.atan2(p.e,p.n)*R2D)%360+360)%360;
+  $('ptrue').value=t.toFixed(1);
+  let dev=((meas-t)%360+360)%360; if(dev>180)dev-=360; calibVal=-dev;
+  const d=$('calibOut');d.style.display='block';
+  d.innerHTML=`<b>反算真方位 ${t.toFixed(1)}°，实测 ${meas.toFixed(1)}°</b><br>罗盘比真方位${dev>=0?'偏大':'偏小'} <b>${Math.abs(dev).toFixed(1)}°</b>。把 <b>${calibVal.toFixed(1)}°</b> 写入磁偏角即自动校正。<br><span style="color:var(--warn)">同站位可复现，换位置需重标。</span>`;
+  $('applyDecl').disabled=false;
+};
+$('applyDecl').onclick=()=>{if(calibVal==null)return;$('decl').value=calibVal.toFixed(1);calc();};
+
+/* ================= 双站拍照定位 ================= */
+let curStn='A';           // 兼容保留
+let photoData=null;       // {dataUrl, exifGps, width, height}
+const dualData={ A:{lat:null,lon:null,dist:null,bear:null,photo:null,acc:null,posSrc:null,posPri:0},
+                 B:{lat:null,lon:null,dist:null,bear:null,photo:null,acc:null,posSrc:null,posPri:0} };
+
+/* 极简双站流程：两个上传按钮，各自「选照片→OCR测距+自动定位」，两站就绪自动交会 */
+const STN_ID = {
+  A:{lat:'palat',lon:'palon',dist:'padist',photo:'paphoto',chk:'chkA',up:'upStA',step:'stepA'},
+  B:{lat:'pblat',lon:'pblon',dist:'pbdist',photo:'pbphoto',chk:'chkB',up:'upStB',step:'stepB'}
+};
+$('pickA').onclick=()=>$('fileA').click();
+$('pickB').onclick=()=>$('fileB').click();
+
+/* 空位占位图（相机图标，避免纯文字） */
+const PH_EMPTY='<svg viewBox="0 0 24 24"><path d="M3 8.5h3.2l1.4-2h8.8l1.4 2H21v10H3z"/><circle cx="12" cy="13.5" r="3.2"/></svg><span>选照片</span>';
+
+function setThumb(stn, dataUrl){
+  const el=$(STN_ID[stn].photo);
+  if(!el) return;
+  if(dataUrl){ el.innerHTML='<img alt="" decoding="async" src="'+dataUrl+'">'; }
+  else { el.innerHTML=PH_EMPTY; }
+}
+
+/* 生成小尺寸预览（≤max px，JPEG 0.72）：避免整张原图常驻内存导致卡顿 */
+function makePreview(img, max){
+  const w0=img.naturalWidth||img.width, h0=img.naturalHeight||img.height;
+  const s=Math.min(1, max/Math.max(w0,h0));
+  const w=Math.max(1,Math.round(w0*s)), h=Math.max(1,Math.round(h0*s));
+  const cv=document.createElement('canvas'); cv.width=w; cv.height=h;
+  const g=cv.getContext('2d'); g.imageSmoothingQuality='medium';
+  g.drawImage(img,0,0,w,h);
+  return cv.toDataURL('image/jpeg',0.72);
+}
+
+/* 通用照片处理：任意入口（上传/相册导入/分享）都把照片灌入指定站，自动 OCR + 定位 */
+function processFile(stn, f, opts){
+  if(!f) return;
+  opts = opts || {};
+  const ids=STN_ID[stn];
+  dualData[stn].photo=null;
+  $(ids.up).textContent='处理中'; $(ids.up).className='up-st busy';
+  $(ids.chk).textContent='识别中'; $(ids.chk).className='chk cur';
+  $(ids.step).className='step on';
+  const note=$('ocrNote');
+  note.style.display='block';
+  note.innerHTML=`<b>站位 ${stn}</b> 正在读取照片…`;
+  // 用 objectURL 解码，避免把整张照片转成 base64 字符串（大图会明显卡顿）
+  const url=URL.createObjectURL(f);
+  const img=new Image();
+  img.decoding='async';
+  img.onload=()=>{
+    const prev=makePreview(img, 480);
+    dualData[stn].photo=prev;
+    setThumb(stn, prev);
+    // 上报照片：A 站优先，B 站兜底
+    if(!reportPhoto || stn==='A'){ reportPhoto={stn:stn,name:f.name,size:f.size||0,url:prev}; syncReportPhoto(); }
+    URL.revokeObjectURL(url);
+    // OCR 放到下一帧：先让缩略图和「识别中」状态画出来，避免看起来像卡死
+    requestAnimationFrame(()=>setTimeout(()=>runOCRImage(img, stn), 0));
+    // 站位坐标（GPS 优先，EXIF 兜底）
+    locateStn(stn, f, opts);
+  };
+  img.onerror=()=>{ URL.revokeObjectURL(url); note.style.display='block'; note.innerHTML='读取照片失败，请重试。'; };
+  img.src=url;
+}
+
+function handleUpload(inputId, stn){
+  const input=$(inputId);
+  input.onchange=e=>{ const f=e.target.files[0]; input.value=''; processFile(stn, f); };
+}
+handleUpload('fileA','A');
+handleUpload('fileB','B');
+$('retryA').onclick=()=>locateStn('A', null);
+$('retryB').onclick=()=>locateStn('B', null);
+
+/* ============ 相册一键导入：省去「微影户外另存为→再上传」的中转 ============ */
+$('importAlbum').onclick=()=>$('albumIn').click();
+$('albumIn').onchange=e=>{
+  const files=Array.from(e.target.files||[]);
+  e.target.value='';
+  if(!files.length) return;
+  files.sort((a,b)=>(b.lastModified||0)-(a.lastModified||0));
+  // 自动填到「未就绪」的站
+  const target = (dualData.A.dist==null && dualData.A.lat==null) ? 'A'
+               : (dualData.B.dist==null && dualData.B.lat==null) ? 'B'
+               : (dualData.A.dist==null ? 'A' : 'B');
+  processFile(target, files[0]);
+  if(files.length>1){
+    const other = target==='A' ? 'B' : 'A';
+    if(dualData[other].dist==null && dualData[other].lat==null) processFile(other, files[1], {noGps:true});
+  }
+  showImportNote(files.length>1
+    ? '已导入 2 张照片：测距自动识别；两站坐标需分别核对（一次导入时手机只有一个位置）。'
+    : '已导入 1 张照片，正在识别测距并定位…');
+};
+
+/* ============ 分享直达 ============ */
+function handleSharedFiles(files){
+  if(!files || !files.length) return;
+  const list=Array.from(files).filter(f=>f.type&&f.type.startsWith('image/'));
+  if(!list.length) return;
+  list.sort((a,b)=>(b.lastModified||0)-(a.lastModified||0));
+  list.forEach((f,i)=>{
+    const stn = (dualData.A.dist==null) ? 'A' : (dualData.B.dist==null ? 'B' : (i%2?'B':'A'));
+    processFile(stn, f);
+  });
+}
+
+function showImportNote(msg){
+  const n=$('importNote');
+  n.style.display='block'; n.innerHTML=msg;
+  setTimeout(()=>{ n.style.display='none'; }, 6000);
+}
+
+$('shareIn').onclick=()=>{
+  const note=$('ocrNote');
+  note.style.display='block';
+  note.innerHTML='<b>接收分享照片：</b>在微影户外里打开刚拍的照片 → 点「分享」→ 在分享面板里选择<b>「水鸟定位」</b>，照片会自动导入并识别测距。<br><span style="color:var(--muted)">（需先将本 App 添加到主屏幕，系统分享面板才会出现本 App 选项。）</span>';
+};
+
+/* ============ 站位定位：GPS 高精度 → 网络定位 → 照片 EXIF ============ */
+function locateStn(stn, file, opts){
+  opts = opts || {};
+  const ids=STN_ID[stn];
+  const apply=(lat,lon,acc,src,pri)=>{
+    if(lat==null||lon==null||!isFinite(lat)||!isFinite(lon)) return;
+    if((dualData[stn].posPri||0) > pri) return;      // 已有更高优先级来源，不覆盖
+    dualData[stn].lat=lat; dualData[stn].lon=lon;
+    dualData[stn].acc=acc; dualData[stn].posSrc=src; dualData[stn].posPri=pri;
+    $(ids.lat).value=lat.toFixed(7); $(ids.lon).value=lon.toFixed(7);
+    updateStnStatus();
+  };
+  dualData[stn].posPri=0;
+  // ① 照片 EXIF（瞬时可得，优先级最低）
+  if(file) readArrayBuffer(file).then(buf=>{
+    const exif=parseExif(buf);
+    if(exif&&exif.gps) apply(exif.gps.lat,exif.gps.lon,null,'照片 EXIF',1);
+  }).catch(()=>{});
+  // ② 手机 GPS：先高精度，失败再退化为网络定位（noGps 时跳过）
+  if(opts.noGps){
+    if(dualData[stn].lat==null){
+      const h=$('autoSolveHint');
+      h.style.display='block';
+      h.innerHTML=`<b>站位 ${stn} 待补坐标：</b>一次导入两张照片时，手机只记录了一个位置，无法代表另一站。请在下方 ${stn} 站卡片里手动填写经纬度（或回到该站后点「重新定位」）。`;
+    }
+    return;
+  }
+  if(!navigator.geolocation) return;
+  const ask=(hi,timeout)=>new Promise((res,rej)=>{
+    navigator.geolocation.getCurrentPosition(
+      p=>res(p), e=>rej(e),
+      {enableHighAccuracy:hi, timeout, maximumAge:hi?0:600000}
+    );
+  });
+  ask(true,15000).then(p=>{
+    apply(p.coords.latitude,p.coords.longitude,Math.round(p.coords.accuracy),
+          'GPS ±'+Math.round(p.coords.accuracy)+'m',3);
+  }).catch(()=>{
+    ask(false,20000).then(p=>{
+      apply(p.coords.latitude,p.coords.longitude,Math.round(p.coords.accuracy),
+            '网络定位 ±'+Math.round(p.coords.accuracy)+'m',2);
+    }).catch(()=>{
+      if(dualData[stn].lat==null){
+        const note=$('ocrNote');
+        note.style.display='block';
+        note.innerHTML=`<b>站位 ${stn} 定位失败。</b>请开启手机定位权限后点「重新定位」，或直接在下方手动填写经纬度。`;
+        updateStnStatus();
+      }
+    });
+  });
+}
+
+/* 更新两站就绪状态 + 顶部步骤条；两站就绪自动触发交会 */
+let _stKey='';
+function updateStnStatus(){
+  const A=dualData.A, B=dualData.B;
+  const aOk=A.lat!=null&&A.lon!=null&&A.dist!=null;
+  const bOk=B.lat!=null&&B.lon!=null&&B.dist!=null;
+  // 距离徽标
+  [['A',A],['B',B]].forEach(([k,d])=>{
+    const el=$('dval'+k);
+    if(!el) return;
+    if(d.dist!=null){ el.textContent=d.dist+' m'; el.classList.remove('hide'); }
+    else el.classList.add('hide');
+  });
+  const key=[aOk,bOk,A.lat!=null,B.lat!=null,A.dist,B.dist].join('|');
+  if(key===_stKey) return;          // 状态没变就不碰 DOM，滚动时零开销
+  _stKey=key;
+  $('chkA').textContent=aOk?'就绪':(A.lat!=null?'待测距':(A.dist!=null?'待定位':'未就绪'));
+  $('chkA').className='chk '+(aOk?'ok':(A.lat!=null||A.dist!=null?'cur':''));
+  $('chkB').textContent=bOk?'就绪':(B.lat!=null?'待测距':(B.dist!=null?'待定位':'未就绪'));
+  $('chkB').className='chk '+(bOk?'ok':(B.lat!=null||B.dist!=null?'cur':''));
+  if(A.dist!=null&&$('padist').value==='')$('padist').value=A.dist;
+  if(B.dist!=null&&$('pbdist').value==='')$('pbdist').value=B.dist;
+  setUpState('A', aOk, A.lat!=null);
+  setUpState('B', bOk, B.lat!=null);
+  $('stepA').className='step '+(aOk?'done':(A.lat!=null||A.dist!=null?'on':''));
+  $('stepB').className='step '+(bOk?'done':(B.lat!=null||B.dist!=null?'on':''));
+  const ready=aOk&&bOk;
+  $('stepS').className='step '+(ready?'done':'');
+  const txt=ready?'两站就绪 · 已解算'
+    :(aOk&&!bOk?'A 站就绪 · 待 B 站'
+    :(bOk&&!aOk?'B 站就绪 · 待 A 站':`缺 ${(aOk?0:1)+(bOk?0:1)} 站`));
+  if($('stnStatus'))$('stnStatus').textContent=txt;
+  if($('stnBadge'))$('stnBadge').textContent=txt;
+  if(ready) autoSolve();
+}
+
+function setUpState(stn, ok, hasPos){
+  const el=$('upSt'+stn);
+  if(ok){ el.textContent='✓ 已就绪'; el.className='up-st ok'; }
+  else if(hasPos){ el.textContent='待测距'; el.className='up-st warn'; }
+  else { el.textContent='待上传'; el.className='up-st'; }
+}
+
+/* 两站数据卡片：允许手动修正（OCR/GPS 失败时的兜底） */
+[['padist','A','dist'],['pbdist','B','dist'],['palat','A','lat'],['palon','A','lon'],
+ ['pblat','B','lat'],['pblon','B','lon']].forEach(([id,stn,key])=>{
+  $(id).addEventListener('input',()=>{
+    const v=$(id).value.trim();
+    const num = v===''? null : parseFloat(v);
+    dualData[stn][key] = (num!=null && isFinite(num)) ? num : null;
+    if(key==='lat'||key==='lon') dualData[stn].posPri = (num!=null?4:0);  // 手填视为最高优先
+    updateStnStatus();
+  });
+});
+
+/* 两站就绪后自动交会解算 */
+let _autoSolved=false;
+function autoSolve(){
+  if(_autoSolved) return;
+  const A=dualData.A, B=dualData.B;
+  if(A.lat==null||A.dist==null||B.lat==null||B.dist==null) return;
+  _autoSolved=true;
+  const hint=$('autoSolveHint');
+  hint.style.display='block';
+  hint.innerHTML='两站数据齐备，正在自动交会解算…';
+  $('alat').value=A.lat.toFixed(7); $('alon').value=A.lon.toFixed(7);
+  $('adist').value=A.dist; $('abear').value='';
+  $('blat').value=B.lat.toFixed(7); $('blon').value=B.lon.toFixed(7);
+  $('bdist').value=B.dist; $('bbear').value='';
+  $('eye').value=$('peye').value; $('decl').value=$('pdecl').value;
+  // 基线（两站间距）合理性检查
+  const p=toENU(A.lat,A.lon,B.lat,B.lon);
+  const base=Math.hypot(p.e,p.n);
+  if(base<3){
+    hint.innerHTML=`<b>两站相距仅 ${base.toFixed(1)} m，几何退化。</b>请到更远处再拍一张 B 站照片（建议两站间距取目标距离的 0.5–1.5 倍，交会角 60°–120°）。也可在下方手动修正站位经纬度后重试。`;
+    $('stepS').className='step';
+    _autoSolved=false;
+    return;
+  }
+  showPage('locate');
+  $('stepS').className='step done';
+  calc();
+  hint.innerHTML = last
+    ? `自动解算完成 · 两站基线 ${base.toFixed(1)} m`
+    : '解算未成功，请检查下方「解算结果」中的提示，或修正两站数据后重试。';
+}
+
+/* 双站交会解算：把两站数据灌入定位页并计算 */
+$('clearDual').onclick=()=>{
+  _autoSolved=false;
+  dualData.A={lat:null,lon:null,dist:null,bear:null,photo:null};
+  dualData.B={lat:null,lon:null,dist:null,bear:null,photo:null};
+  ['palat','palon','padist','pblat','pblon','pbdist'].forEach(id=>$(id).value='');
+  setThumb('A',null); setThumb('B',null);
+  $('ocrNote').style.display='none';
+  $('autoSolveHint').style.display='none';
+  $('stepA').className='step'; $('stepB').className='step'; $('stepS').className='step';
+  updateStnStatus();
+};
+updateStnStatus();
+
+function readArrayBuffer(file){ return new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=rej;r.readAsArrayBuffer(file);}); }
+
+/* 轻量 EXIF GPS 解析：定位 GPS IFD 与字节序 */
+function parseExif(buf){
+  const dv=new DataView(buf); if(dv.getUint16(0)===0xFFD8){} else return null;
+  // 扫描 APP1 Exif
+  let off=2; let found=false;
+  while(off<buf.byteLength-8){
+    if(dv.getUint16(off)!==0xFFE1){ off+=2+Math.min(dv.getUint16(off+2)||0, 60000); if(dv.getUint16(off)===0xFFD9)break; if(off<2)break; }
+    else{ found=true; break; }
+    // 简化：找 APP1
+    if(off>buf.byteLength)break;
+  }
+  // 改用更稳健的线性扫描
+  const bytes=new Uint8Array(buf);
+  let tiff=-1;
+  for(let i=0;i<bytes.length-4;i++){ if(bytes[i]===0x45&&bytes[i+1]===0x78&&bytes[i+2]===0x69&&bytes[i+3]===0x66){ tiff=i+6; break; } }
+  if(tiff<0) return null;
+  const little=dv.getUint16(tiff,true)===0x4949;
+  const le=little;
+  function u16(o){return dv.getUint16(o,le);} function u32(o){return dv.getUint32(o,le);}
+  const ifd0off=u32(tiff+4);
+  // 遍历 IFD0 找 GPS 指针 (tag 0x8825)
+  const n0=u16(tiff+ifd0off);
+  let gpsOff=null;
+  for(let i=0;i<n0;i++){ const e=tiff+ifd0off+2+i*12; const tag=u16(e);
+    if(tag===0x8825){ const type=u16(e+2),cnt=u32(e+4); gpsOff=(type===4)?u32(e+8):e+8; break; } }
+  if(gpsOff==null) return null;
+  const ng=u16(tiff+gpsOff); let lat=null,lon=null,latRef='N',lonRef='E';
+  for(let i=0;i<ng;i++){ const e=tiff+gpsOff+2+i*12; const tag=u16(e);
+    if(tag===0x0001){ latRef=dv.getUint8(tiff+u32(e+8))===78?'N':'S'; }
+    else if(tag===0x0003){ lonRef=dv.getUint8(tiff+u32(e+8))===69?'E':'W'; }
+    else if(tag===0x0002){ const off=tiff+u32(e+8); const d0=dv.getUint32(off,le)/dv.getUint32(off+4,le), d1=dv.getUint32(off+8,le)/dv.getUint32(off+12,le), d2=dv.getUint32(off+16,le)/dv.getUint32(off+20,le); lat=d0+d1/60+d2/3600; }
+    else if(tag===0x0004){ const off=tiff+u32(e+8); const d0=dv.getUint32(off,le)/dv.getUint32(off+4,le), d1=dv.getUint32(off+8,le)/dv.getUint32(off+12,le), d2=dv.getUint32(off+16,le)/dv.getUint32(off+20,le); lon=d0+d1/60+d2/3600; }
+  }
+  if(lat==null||lon==null) return null;
+  return {gps:{lat:latRef==='S'?-lat:lat, lon:lonRef==='W'?-lon:lon}};
+}
+
+/* ================= 上报 ================= */
+/* 上报照片：优先取 A 站现场照，A 缺失时用 B 站 */
+let reportPhoto=null;   // {stn,name,url}
+function syncReportPhoto(){
+  const th=$('rPhotoTh'), nm=$('rPhotoName'), sub=$('rPhotoSub'), tag=$('rPhotoTag');
+  if(!th) return;
+  if(!reportPhoto){
+    th.innerHTML='—';
+    nm.textContent='未选照片';
+    sub.textContent='上传 A 站照片后自动带入，可作上报附件';
+    tag.textContent='空'; tag.className='rp-tag none';
+    return;
+  }
+  th.innerHTML='<img alt="现场照片" src="'+reportPhoto.url+'">';
+  const kb=reportPhoto.size?Math.max(1,Math.round(reportPhoto.size/1024)):0;
+  nm.textContent='现场照片 · 站位 '+reportPhoto.stn;
+  nm.title=reportPhoto.name||'';
+  sub.textContent=(kb?('原图 '+kb+' KB · '):'')+'已随解算一并留存';
+  tag.textContent='站位 '+reportPhoto.stn; tag.className='rp-tag';
+}
+$('toReport').onclick=()=>{
+  if(!last){calc();if(!last)return;}
+  const gcj=last.r.gcj;
+  $('rLat').value=gcj.lat.toFixed(6);
+  $('rLon').value=gcj.lon.toFixed(6);
+  syncReportPhoto();
+  showPage('report');
+};
+$('goReport').onclick=async ()=>{
+  const lat=$('rLat').value.trim(), lon=$('rLon').value.trim();
+  let txt=`${lat}, ${lon}`;
+  const sp=$('rSpecies').value.trim(), cnt=$('rCount').value;
+  if(sp)txt+=`  ${sp}`; if(cnt)txt+=` x${cnt}`;
+  // 先同步打开窗口：iOS Safari 在 await 之后调用 window.open 会被判定为无手势而拦截
+  const win=window.open(REPORT_URL,'_blank');
+  try{ await navigator.clipboard.writeText(txt); }catch(e){ copy(txt,$('copyReport')); }
+  if(!win){ alert('已复制坐标。浏览器拦截了新窗口，请手动打开：\n'+REPORT_URL); }
+};
+$('copyReport').onclick=()=>{
+  const lat=$('rLat').value.trim(),lon=$('rLon').value.trim(),sp=$('rSpecies').value.trim(),cnt=$('rCount').value,date=$('rDate').value,note=$('rNote').value.trim();
+  const lines=[`经纬度：${lat}, ${lon}`,sp&&`鸟种：${sp}`,cnt&&`数量：${cnt}`,date&&`日期：${date}`,note&&`备注：${note}`].filter(Boolean);
+  copy(lines.join('；'),$('copyReport'));
+};
+$('copyReport').dataset.orig='复制上报文本';
+$('copyWgs').dataset.orig='复制 WGS84';
+$('copyGcj').dataset.orig='复制 GCJ-02';
+
+/* 日期默认今天 */
+(function(){ const d=new Date(),p=n=>String(n).padStart(2,'0'); $('rDate').value=`${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}`; })();
+
+/* API 配置预留 */
+$('saveApi').onclick=()=>{ localStorage.setItem('apiUrl',$('apiUrl').value.trim()); localStorage.setItem('apiToken',$('apiToken').value.trim()); const o=$('apiOut');o.style.display='block';o.innerHTML='已保存（仅本机）。'; };
+$('testApi').onclick=async ()=>{
+  const url=$('apiUrl').value.trim(); if(!url){$('apiOut').style.display='block';$('apiOut').innerHTML='请先填写接口 URL。';return;}
+  const o=$('apiOut');o.style.display='block';o.innerHTML='测试中…';
+  try{ const r=await fetch(url,{method:'OPTIONS'}); o.innerHTML=`接口可达，HTTP ${r.status}`; }catch(e){ o.innerHTML='无法连接（跨域或需在平台白名单内）。详见：请与方舟实验室确认开放接口。'; }
+};
+(function(){ $('apiUrl').value=localStorage.getItem('apiUrl')||''; $('apiToken').value=localStorage.getItem('apiToken')||''; })();
+
+/* ================= 记录（存储层） =================
+   只负责"存什么"，不负责"长什么样"。渲染交给 ART.renderRecords()。 */
+const KEY = 'wbapp_records_v1';
+let records = [];
+try { records = JSON.parse(localStorage.getItem(KEY) || '[]'); } catch(e) { records = []; }
+
+function saveRecords(){
+  try { localStorage.setItem(KEY, JSON.stringify(records)); } catch(e){}
+  renderRecords();
+}
+
+/* 记录 → 界面。数据变了就广播，美化包决定怎么画。 */
+function renderRecords(){
+  const tb = $('recTable') && $('recTable').querySelector('tbody');
+  if(tb){
+    tb.innerHTML = '';
+    records.forEach((rec,i)=>{
+      const tr = document.createElement('tr');
+      tr.innerHTML = `<td>${rec.time}</td>`
+        + `<td>${rec.d1==null?'—':rec.d1}</td>`
+        + `<td class="ll">${(+rec.lat).toFixed(4)}<br>${(+rec.lon).toFixed(4)}</td>`
+        + `<td>${rec.sig}</td>`
+        + `<td class="mm">${rec.memo||''}</td>`
+        + `<td><button class="mini ghost" data-del="${i}" aria-label="删除">×</button></td>`;
+      tb.appendChild(tr);
+    });
+  }
+  if($('recCount')) $('recCount').textContent = records.length + ' 条';
+  if($('recEmpty')) $('recEmpty').style.display = records.length ? 'none' : 'flex';
+  if($('recTable')) $('recTable').style.display = records.length ? 'table' : 'none';
+  if(tb) tb.querySelectorAll('button[data-del]').forEach(b=>{
+    b.onclick = ()=>{ records.splice(+b.dataset.del,1); saveRecords(); };
+  });
+  /* 广播：美化包据此刷新地图点位与统计 */
+  if(window.ART && window.ART.renderRecords) window.ART.renderRecords(records);
+}
+
+function nowStr(){
+  const d=new Date(), p=n=>String(n).padStart(2,'0');
+  return `${p(d.getMonth()+1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
+}
+function nowISO(){ return new Date().toISOString(); }
+
+/* 把备注/鸟种文字映射到物种库，供地图着色 */
+function guessSpecies(){
+  const txt = (($('rSpecies')&&$('rSpecies').value)||'').trim();
+  if(!txt) return '';
+  const hit = SPECIES.find(s => txt.includes(s.cn) || s.cn.includes(txt) || (s.la||'').toLowerCase().includes(txt.toLowerCase()));
+  return hit ? hit.id : '';
+}
+
+$('saveRec').onclick = ()=>{
+  if(!last){ calc(); if(!last) return; }
+  const inp=last.inp, r=last.r;
+  records.push({
+    time: nowStr(), iso: nowISO(),
+    lat: r.lat.toFixed(6), lon: r.lon.toFixed(6),
+    d1: inp.A.dist==null?'':inp.A.dist, b1: inp.A.bear==null?'':inp.A.bear,
+    sig: r.ell.major.toFixed(1),
+    memo: ($('memo').value||'').trim(),
+    sp: guessSpecies(),
+    n: (parseInt(($('rCount')&&$('rCount').value)||'1',10)||1),
+    stn: nearestStation(r.lon, r.lat).id
+  });
+  saveRecords();
+  if(window.ART && window.ART.toast) window.ART.toast('已存入记录 · 地图已更新');
+};
+
+/* 记录落点归到最近的监测站，用于"点位聚合" */
+function nearestStation(lon, lat){
+  let best=STATIONS[0], bd=1e9;
+  STATIONS.forEach(s=>{
+    const dx=(s.lon-lon)*Math.cos(lat*D2R), dy=(s.lat-lat), d=dx*dx+dy*dy;
+    if(d<bd){ bd=d; best=s; }
+  });
+  return best;
+}
+
+$('exportCsv').onclick = ()=>{
+  if(!records.length) return;
+  const head='时间,鸟种,数量,斜距A(m),方位A(°),纬度WGS84,经度WGS84,σ(m),近邻点,备注\n';
+  const body=records.map(r=>{
+    const sp = r.sp ? ((SPECIES.find(s=>s.id===r.sp)||{}).cn||'') : '';
+    const st = r.stn ? ((STATIONS.find(s=>s.id===r.stn)||{}).name||'') : '';
+    return [r.time,sp,r.n||1,r.d1,r.b1,r.lat,r.lon,r.sig,st,(r.memo||'').replace(/,/g,'，')].join(',');
+  }).join('\n');
+  const blob=new Blob(['\uFEFF'+head+body],{type:'text/csv;charset=utf-8'});
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob);
+  a.download='waterbird_positions.csv'; a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+};
+$('clearRec').onclick = ()=>{ if(confirm('清空全部记录？')){ records=[]; saveRecords(); } };
+
+/* ================= 启动（由美化包在末尾调用） =================
+   拆分后启动时机交给应用外壳，保证 ART 已就绪再渲染第一屏。 */
+function bootTech(){
+  setThumb('A', null); setThumb('B', null);
+  updateStnStatus();
+  renderRecords();
+  window.addEventListener('resize', ()=>{ if(last) drawSketch(last.r); });
+  setTimeout(autoLocateOnce, 300);
+}
+
+/* ══════════════════════════════════════════════════════════════════
+   美化包 · art.js
+   ──────────────────────────────────────────────────────────────────
+   这里只做"看得见"的事：页面切换、结果示意图、黄河地图、图鉴、动效。
+   它读取技术包的数据与解算结果，但不实现任何算法。
+   对外接口：ART.renderRecords(list) / ART.toast(msg) / ART.showPage(name)
+   ══════════════════════════════════════════════════════════════════ */
+
+const ART = window.ART = {};
+/* ================= 标签页 ================= */
+const tabs=document.querySelectorAll('.tab');
+function showPage(name){
+  tabs.forEach(x=>x.classList.toggle('on', x.dataset.p===name));
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('on'));
+  const el=$('page-'+name);
+  if(el) el.classList.add('on');
+  window.scrollTo(0,0);
+  if(name==='locate'&&last) requestAnimationFrame(()=>drawSketch(last.r));
+}
+tabs.forEach(t=>t.onclick=()=>showPage(t.dataset.p));
+
+function drawSketch(r){
+  const c=$('sketch'); const dpr=window.devicePixelRatio||1; const W=c.clientWidth||480, H=300;
+  c.width=W*dpr;c.height=H*dpr;c.style.height=H+'px';
+  const g=c.getContext('2d'); g.setTransform(dpr,0,0,dpr,0,0); g.clearRect(0,0,W,H);
+  const pts=r.S.map(s=>({e:s.e,n:s.n,kind:'s'})).concat([{e:r.e,n:r.n,kind:'t'}]);
+  const R=Math.max(r.ell.major*2,3);
+  let minE=Math.min(...pts.map(p=>p.e))-R,maxE=Math.max(...pts.map(p=>p.e))+R;
+  let minN=Math.min(...pts.map(p=>p.n))-R,maxN=Math.max(...pts.map(p=>p.n))+R;
+  const pad=34,spanE=Math.max(maxE-minE,5),spanN=Math.max(maxN-minN,5);
+  const k=Math.min((W-2*pad)/spanE,(H-2*pad)/spanN),cx=(minE+maxE)/2,cy=(minN+maxN)/2;
+  const X=e=>W/2+(e-cx)*k, Y=n=>H/2-(n-cy)*k;
+  g.strokeStyle='rgba(96,178,232,.14)';g.lineWidth=1;
+  const step=Math.pow(10,Math.round(Math.log10(Math.max(spanE,spanN)/6)));
+  for(let e=Math.ceil(minE/step)*step;e<=maxE;e+=step){g.beginPath();g.moveTo(X(e),0);g.lineTo(X(e),H);g.stroke();}
+  for(let n=Math.ceil(minN/step)*step;n<=maxN;n+=step){g.beginPath();g.moveTo(0,Y(n));g.lineTo(W,Y(n));g.stroke();}
+  g.save();g.translate(X(r.e),Y(r.n));g.beginPath();
+  const th0=(90-r.ell.az)*D2R;
+  g.ellipse(0,0,Math.max(r.ell.major*k,4),Math.max(r.ell.minor*k,4),-th0,0,Math.PI*2);
+  g.fillStyle='rgba(51,224,198,.10)';g.strokeStyle='rgba(51,224,198,.55)';g.setLineDash([4,3]);g.lineWidth=1.2;g.fill();g.stroke();g.restore();
+  g.setLineDash([3,3]);g.strokeStyle='rgba(120,170,210,.45)';g.lineWidth=1;
+  r.S.forEach(s=>{g.beginPath();g.moveTo(X(s.e),Y(s.n));g.lineTo(X(r.e),Y(r.n));g.stroke();});
+  g.setLineDash([]);
+  const labels=['A','B','C','D'];
+  r.S.forEach((s,i)=>{g.beginPath();g.arc(X(s.e),Y(s.n),5,0,Math.PI*2);g.fillStyle=i===0?'#33e0c6':'#4da3ff';g.fill();g.strokeStyle='#04101d';g.lineWidth=1.5;g.stroke();g.fillStyle='#c9e2f5';g.font='600 12px system-ui,sans-serif';g.fillText(labels[i]||('S'+i),X(s.e)+9,Y(s.n)-8);});
+  const tx=X(r.e),ty=Y(r.n);
+  g.strokeStyle='#fb7185';g.lineWidth=1.6;g.beginPath();g.moveTo(tx-6,ty);g.lineTo(tx+6,ty);g.moveTo(tx,ty-6);g.lineTo(tx,ty+6);g.stroke();
+  g.fillStyle='#fb7185';g.font='700 12px system-ui,sans-serif';g.fillText('目标',tx+10,ty+4);
+  const nx=26,ny=30;g.strokeStyle='#7f9cb5';g.fillStyle='#7f9cb5';g.lineWidth=1.4;
+  g.beginPath();g.moveTo(nx,ny+20);g.lineTo(nx,ny-4);g.stroke();g.beginPath();g.moveTo(nx,ny-10);g.lineTo(nx-4,ny-2);g.lineTo(nx+4,ny-2);g.closePath();g.fill();
+  g.font='600 11px system-ui,sans-serif';g.fillText('N',nx-4,ny-14);
+  let unit=Math.pow(10,Math.floor(Math.log10(Math.max(spanE,spanN)/3))),px=unit*k;
+  while(px<46){unit*=2;px=unit*k;} while(px>130&&unit>1){unit/=2;px=unit*k;}
+  const sx=W-24-px,sy=H-18;g.strokeStyle='#7f9cb5';g.lineWidth=1.4;
+  g.beginPath();g.moveTo(sx,sy);g.lineTo(sx+px,sy);g.moveTo(sx,sy-4);g.lineTo(sx,sy+4);g.moveTo(sx+px,sy-4);g.lineTo(sx+px,sy+4);g.stroke();
+  g.fillStyle='#7f9cb5';g.font='11px system-ui,sans-serif';g.textAlign='center';
+  g.fillText(unit>=1000?(unit/1000)+' km':unit+' m',sx+px/2,sy-8);g.textAlign='left';
+}
+
+/* ══════════════════════════════════════════════════════════════
+   美化包 · 记录页：黄河监测动态地图 / 水鸟图鉴 / 迁徙日历 / 识鸟小测
+   只读 TECH 提供的数据，只画自己的 SVG。技术包改动不影响这里的渲染。
+   ══════════════════════════════════════════════════════════════ */
+
+const MAP = { built:false, month:12, playing:false, timer:0, list:[], active:0 };
+const SP_BY_ID = {};
+SPECIES.forEach(s => SP_BY_ID[s.id] = s);
+
+/* ---------- 通用：把折线变成平滑曲线（Catmull-Rom → 三次贝塞尔） ---------- */
+function smoothPath(pts, close){
+  if(!pts.length) return '';
+  const P = close ? [pts[pts.length-1], ...pts, pts[0], pts[1]] : pts;
+  let d = `M${P[1].x.toFixed(1)} ${P[1].y.toFixed(1)}`;
+  for(let i=1;i<P.length-2;i++){
+    const p0=P[i-1], p1=P[i], p2=P[i+1], p3=P[i+2];
+    const c1x=p1.x+(p2.x-p0.x)/6, c1y=p1.y+(p2.y-p0.y)/6;
+    const c2x=p2.x-(p3.x-p1.x)/6, c2y=p2.y-(p3.y-p1.y)/6;
+    d += ` C${c1x.toFixed(1)} ${c1y.toFixed(1)} ${c2x.toFixed(1)} ${c2y.toFixed(1)} ${p2.x.toFixed(1)} ${p2.y.toFixed(1)}`;
+  }
+  return close ? d+' Z' : d;
+}
+
+/* 有机形状的水潭/湿地轮廓 */
+function blobPath(cx, cy, rx, ry, seed){
+  const n=11, pts=[];
+  for(let i=0;i<n;i++){
+    const a = i/n*Math.PI*2;
+    const k = 1 + 0.20*Math.sin(a*3+seed) + 0.11*Math.cos(a*5+seed*1.7);
+    pts.push({ x:cx+Math.cos(a)*rx*k, y:cy+Math.sin(a)*ry*k });
+  }
+  return smoothPath(pts, true);
+}
+
+/* ---------- 水鸟剪影（纯 SVG 拼形，离线可用；按保护等级着色） ---------- */
+/* 物种 id → 剪影形状 */
+const SHAPE_OF = {
+  spoonbill:'spoon', crane:'crane', craneS:'crane', stork:'stork',
+  bustard:'bustard', goose:'goose', swan:'swan', mallard:'duck'
+};
+
+function birdArt(id, mono){
+  const shape = {
+    crane: `
+      <rect x="45" y="44" width="2.2" height="20" rx="1"/><rect x="51" y="44" width="2.2" height="20" rx="1"/>
+      <ellipse cx="47" cy="42" rx="17" ry="9.5" transform="rotate(-6 47 42)"/>
+      <path d="M58 39 C64 33 62 21 67 14" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"/>
+      <circle cx="68" cy="12.5" r="4.4"/>
+      <path d="M71.5 10.5 L86 13 L71.5 15.5 Z"/>`,
+    spoon: `
+      <rect x="44" y="45" width="2.2" height="19" rx="1"/><rect x="50" y="45" width="2.2" height="19" rx="1"/>
+      <ellipse cx="47" cy="44" rx="16" ry="9"/>
+      <path d="M59 41 C65 36 64 26 69 21" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"/>
+      <circle cx="70" cy="19.5" r="4"/>
+      <path d="M73 17 L93 21 a4.6 5.4 0 0 1 -1.4 8.4 L73 23 Z"/>`,
+    stork: `
+      <path d="M52 33 C40 21 24 17 10 22 C25 24 38 30 46 38 Z"/>
+      <path d="M52 33 C64 21 80 17 94 22 C79 24 66 30 58 38 Z"/>
+      <ellipse cx="52" cy="34" rx="10.5" ry="5.6"/>
+      <path d="M61 32 L75 27" fill="none" stroke="currentColor" stroke-width="4.2" stroke-linecap="round"/>
+      <circle cx="77" cy="26" r="3.6"/>
+      <path d="M80 24.6 L91 26 L80 28.4 Z"/>
+      <path d="M43 36 L31 45 M46 38 L35 47" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>`,
+    bustard: `
+      <rect x="42" y="47" width="3.6" height="17" rx="1.8"/><rect x="52" y="47" width="3.6" height="17" rx="1.8"/>
+      <ellipse cx="46" cy="40" rx="22" ry="12"/>
+      <path d="M26 37 L13 41 L27 42.5 Z"/>
+      <path d="M65 34 C70 30 69 26 72 24.5" fill="none" stroke="currentColor" stroke-width="7.5" stroke-linecap="round"/>
+      <circle cx="74" cy="22.5" r="5.4"/>
+      <path d="M79 20.5 L89 22.6 L79 25 Z"/>
+      <path d="M60 48 L66 54" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>`,
+    goose: `
+      <path d="M50 37 C42 28 30 22 17 20 C30 27 39 33 46 42 Z"/>
+      <path d="M52 37 C58 27 70 21 83 20 C72 27 63 33 57 42 Z"/>
+      <ellipse cx="50" cy="38" rx="11" ry="6"/>
+      <path d="M60 35 L71 30" fill="none" stroke="currentColor" stroke-width="4.4" stroke-linecap="round"/>
+      <circle cx="73" cy="29" r="4"/>
+      <path d="M76.5 27.6 L87 29.4 L76.5 31.4 Z"/>`,
+    swan: `
+      <ellipse cx="47" cy="47" rx="20" ry="10.5"/>
+      <path d="M60 43 C70 39 61 25 70 17" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round"/>
+      <circle cx="72" cy="15" r="4.6"/>
+      <path d="M75.5 12.8 L87 16 L75.5 18.4 Z"/>
+      <rect x="42" y="55" width="2.6" height="10" rx="1.2"/><rect x="50" y="55" width="2.6" height="10" rx="1.2"/>`,
+    duck: `
+      <ellipse cx="47" cy="45" rx="21" ry="11.5"/>
+      <path d="M27 42 L15 46 L28 48 Z"/>
+      <path d="M61 38 C65 34 67 32 70 31" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round"/>
+      <circle cx="71" cy="30" r="6"/>
+      <path d="M76 28 L89 31 L76 33.5 Z"/>
+      <rect x="43" y="55" width="2.4" height="9" rx="1"/>
+      <rect x="51" y="55" width="2.4" height="9" rx="1"/>`
+  }[SHAPE_OF[id] || id] || '';
+
+  if(mono) return `<svg viewBox="0 0 100 70" aria-hidden="true"><g fill="currentColor">${shape}</g></svg>`;
+  const lv = (SP_BY_ID[id]||{}).level || 3;
+  const c1 = lv===1 ? '#fb7185' : lv===2 ? '#f5b955' : '#33e0c6';
+  const c2 = lv===1 ? '#f9a8b4' : lv===2 ? '#ffd79a' : '#8bf3e3';
+  return `<svg viewBox="0 0 100 70" aria-hidden="true">
+    <defs><linearGradient id="bg_${id}" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="${c2}"/><stop offset="1" stop-color="${c1}"/>
+    </linearGradient></defs>
+    <g fill="url(#bg_${id})">${shape}</g></svg>`;
+}
+
+/* ---------- 地图底图：只建一次 ---------- */
+function buildMap(){
+  const base = $('mapBase');
+  if(!base || MAP.built) return;
+  const pts = TECH.stations.map(s => ({ x:s.x, y:s.y }));
+  /* 两端各延伸出画布，让河道从边缘流出，而不是在点位上截断 */
+  const d = smoothPath([{x:-60,y:330}, ...pts, {x:1060,y:362}]);
+  const H = TECH.MAP_H;
+
+  let h = '';
+
+  /* ① 保护区范围（先画，压在河道下面） */
+  h += `<path class="reserve-line" d="${smoothPath([
+        {x:26,y:196},{x:180,y:152},{x:330,y:118},{x:500,y:92},{x:660,y:112},{x:815,y:152},{x:988,y:206}
+      ])}"/>`;
+  h += `<path class="reserve-line" d="${smoothPath([
+        {x:26,y:358},{x:190,y:316},{x:340,y:282},{x:510,y:268},{x:665,y:294},{x:815,y:330},{x:988,y:382}
+      ])}" opacity=".55"/>`;
+
+  /* ② 滩区柔光 */
+  h += `<path d="${d}" fill="none" stroke="rgba(51,224,198,.045)" stroke-width="152" stroke-linecap="round"/>`;
+
+  /* ③ 湿地斑块 + 芦苇 */
+  const wet = [
+    [150,334,46,14,1.2],[298,292,40,12,2.4],[440,252,52,16,0.6],
+    [574,250,44,13,3.1],[702,286,48,15,1.8],[814,316,56,17,2.7],[908,344,38,12,0.9]
+  ];
+  wet.forEach((w,i)=>{ h += `<path class="wet${i%2?' b':''}" d="${blobPath(w[0],w[1],w[2],w[3],w[4])}" opacity="1"/>`; });
+
+  const reeds = [[116,292],[196,272],[318,236],[396,212],[470,198],[562,202],[640,222],[706,242],[792,272],[862,296]];
+  reeds.forEach(([x,y])=>{
+    h += `<g stroke="rgba(51,224,198,.26)" stroke-width="2.4" stroke-linecap="round" fill="none">
+      <path d="M${x} ${y} v-9 M${x+5} ${y+2} v-12 M${x+10} ${y} v-7 M${x+15} ${y+3} v-11"/></g>`;
+  });
+
+  /* ④ 主河道 */
+  h += `<path d="${d}" fill="none" stroke="rgba(77,163,255,.18)" stroke-width="34" stroke-linecap="round"/>`;
+  h += `<path id="rvPath" class="rv-band" d="${d}" stroke-width="22" opacity=".55"/>`;
+  h += `<path class="rv-band" d="${d}" stroke-width="13" opacity=".82"/>`;
+  h += `<path class="rv-core" d="${d}" stroke-width="3" opacity=".5"/>`;
+
+  /* ⑤ 河中沙洲 */
+  [[250,300,26,5],[420,222,22,4],[600,214,24,4],[760,262,20,4],[900,318,18,3.5]].forEach(([x,y,rx,ry])=>{
+    h += `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="rgba(230,212,168,.22)"/>`;
+  });
+
+  /* ⑥ 县区分界与名称 */
+  const seg = [26,196,340,470,600,730,860,988];
+  for(let i=1;i<seg.length-1;i++){
+    h += `<line x1="${seg[i]}" y1="64" x2="${seg[i]}" y2="${H-46}" stroke="rgba(96,178,232,.07)" stroke-width="2"/>`;
+  }
+  RESERVE.counties.forEach((c,i)=>{
+    const cx = (seg[i]+seg[i+1])/2;
+    h += `<text class="map-t sm" x="${cx}" y="40" text-anchor="middle">${c}</text>`;
+  });
+
+  /* ⑦ 河名 */
+  h += `<text class="map-t river" dy="-24"><textPath href="#rvPath" startOffset="27%" text-anchor="middle">黄 河</textPath></text>`;
+
+  /* ⑧ 迁飞方向 */
+  h += `<g opacity=".5">
+      <path d="M742 78 H902" stroke="#8fb6d4" stroke-width="2.6" stroke-dasharray="10 8" fill="none"/>
+      <path d="M902 78 l-13 -6 v12 z" fill="#8fb6d4"/>
+      <text x="736" y="85" text-anchor="end" fill="#7f9cb5" font-size="21">候鸟迁飞方向</text></g>`;
+
+  /* ⑨ 指北针 + 比例尺 */
+  h += `<g transform="translate(958 34)" opacity=".72">
+      <path d="M0 -26 L10 12 L0 4 L-10 12 Z" fill="#8fb6d4"/>
+      <text x="0" y="40" text-anchor="middle" fill="#7f9cb5" font-size="20">N</text></g>`;
+  h += `<g transform="translate(28 400)" opacity=".62">
+      <path d="M0 0 H118" stroke="#7f9cb5" stroke-width="2.6"/>
+      <path d="M0 -7 V7 M118 -7 V7" stroke="#7f9cb5" stroke-width="2.6"/>
+      <text x="59" y="-12" text-anchor="middle" fill="#7f9cb5" font-size="20">约 20 km</text></g>`;
+
+  base.innerHTML = h;
+
+  /* 飞鸟：沿河道巡航 */
+  const birds = $('mapBirds');
+  const fly = [[0,'18s',0],[0, '23s',0.6],[0,'20s',1.1],[0,'26s',0.3]];
+  birds.innerHTML = fly.map(([off,dur,delay])=>`
+    <g class="birdfly" opacity="0" color="#dff1ff">
+      <path d="M-7 0 q3.5 -3.8 7 0 q3.5 -3.8 7 0" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>
+      <animateMotion dur="${dur}" begin="${delay}s" repeatCount="indefinite" rotate="auto">
+        <mpath href="#rvPath"/>
+      </animateMotion>
+    </g>`).join('');
+
+  MAP.built = true;
+}
+
+/* ---------- 点位：随月份重绘 ---------- */
+function shortName(n){ return n.split('· ')[1] || n; }
+
+function updatePins(){
+  const g = $('mapPins');
+  if(!g) return;
+  let h = '', act = 0;
+  TECH.stations.forEach(st=>{
+    const sp = SP_BY_ID[st.key] || SPECIES[0];
+    const v = TECH.sighting(sp, MAP.month);
+    const on = v > 0;
+    if(on) act++;
+    const lvl = on ? sp.level : 3;
+    const r = (9 + Math.sqrt(v)*3.8).toFixed(1);
+    const halo = on ? `<circle class="halo" cx="0" cy="0" r="${(+r+7).toFixed(1)}">
+        <animate attributeName="r" values="${+r+7};${+r+30}" dur="2.6s" repeatCount="indefinite"/>
+        <animate attributeName="opacity" values=".85;0" dur="2.6s" repeatCount="indefinite"/></circle>` : '';
+    h += `<g class="pin ${['','crit','warn','common'][lvl]}" data-st="${st.id}" transform="translate(${st.x} ${st.y})" opacity="${on?1:.34}">
+      ${halo}<circle class="core" cx="0" cy="0" r="${r}"/>
+      <text class="lbl" x="0" y="${-(+r+11)}" text-anchor="middle">${(on&&st.major)?shortName(st.name):''}</text></g>`;
+  });
+  /* 我的记录 */
+  MAP.list.forEach(rec=>{
+    const p = TECH.project(parseFloat(rec.lon), parseFloat(rec.lat));
+    h += `<g class="pin me" transform="translate(${p.x.toFixed(1)} ${p.y.toFixed(1)})">
+      <circle class="halo" cx="0" cy="0" r="16"/><circle class="core" cx="0" cy="0" r="8"/></g>`;
+  });
+  g.innerHTML = h;
+  MAP.active = act;
+
+  /* 顶部统计 */
+  const stat = $('mapStat');
+  if(stat){
+    const nSp = TECH.inSeason(MAP.month).length;
+    stat.innerHTML = `<div class="ms acc"><b>${nSp}</b>种可遇</div>`
+      + `<div class="ms"><b>${act}</b>/8 点活跃</div>`
+      + (MAP.list.length ? `<div class="ms"><b>${MAP.list.length}</b>条我的</div>` : '');
+  }
+  /* 飞鸟显隐：越活跃越多 */
+  const bf = $('mapBirds');
+  if(bf) [...bf.children].forEach((el,i)=>{ el.setAttribute('opacity', act >= (i+1)*1.6 ? '.8' : '0'); });
+}
+
+function updateSeason(m, silent){
+  MAP.month = Math.max(1, Math.min(12, Math.round(m)));
+  const sp = TECH.season[MAP.month-1];
+  const nSp = TECH.inSeason(MAP.month).length;
+  if($('mapSeason')) $('mapSeason').textContent = `${MAP.month} 月 · ${sp}`;
+  if($('mapMonthTxt')) $('mapMonthTxt').textContent = `${MAP.month} 月`;
+  if($('seasonHint')) $('seasonHint').textContent = `${sp} · ${nSp} 种在境`;
+  const rg = $('mapMonth');
+  if(rg && +rg.value !== MAP.month){ rg.value = MAP.month; }
+  if(rg){ rg.style.setProperty('--p', ((MAP.month-1)/11*100).toFixed(1)+'%'); }
+  updatePins();
+  renderNearby();
+  if(!silent) markCalendar();
+}
+
+/* ---------- 本月可遇 ---------- */
+function renderNearby(){
+  const box = $('nearbyList');
+  if(!box) return;
+  const list = TECH.inSeason(MAP.month).slice(0,6);
+  box.innerHTML = list.map(({s,v})=>`
+    <div class="near" data-sp="${s.id}">
+      <div class="nm"><b>${s.cn}</b><span class="lv ${LVL[s.level]}">${TECH.lvl[s.level].replace('国家','')}</span>
+        <span class="idx">${v}/10</span></div>
+      <div class="bar"><i style="width:${v*10}%"></i></div>
+      <div class="one">${s.habitat.split('、')[0]} · ${s.best.split('/')[0]}</div>
+    </div>`).join('') || `<div class="one" style="color:var(--faint);font-size:11px">这个月它们都在北方繁殖，湿地安静下来。</div>`;
+}
+
+/* ---------- 图鉴 ---------- */
+function renderSpecies(){
+  const box = $('speciesList');
+  if(!box) return;
+  box.innerHTML = SPECIES.map(s=>`
+    <div class="spc" data-sp="${s.id}">
+      <div class="art">${birdArt(s.id)}</div>
+      <div class="nm"><b>${s.cn}</b><span class="lv ${LVL[s.level]}">${TECH.lvl[s.level].replace('国家','')}</span></div>
+      <div class="la">${s.la}</div>
+      <div class="mt"><span>${s.len}</span><span>·</span><span>${s.tag}</span></div>
+      <div class="detail">
+        <em>识别</em> ${s.id_hint}<br>
+        <em>生境</em> ${s.habitat}<br>
+        <em>时节</em> ${s.best}<br>
+        <em>看点</em> ${s.fact}
+      </div>
+    </div>`).join('');
+  if($('spCount')) $('spCount').textContent = SPECIES.length + ' 种';
+  box.querySelectorAll('.spc').forEach(el=>{
+    el.onclick = ()=> el.classList.toggle('open');
+  });
+}
+
+/* ---------- 迁徙日历 ---------- */
+function renderCalendar(){
+  const axis = $('calAxis'), box = $('calendar');
+  if(!axis || !box) return;
+  axis.innerHTML = Array.from({length:12},(_,i)=>`<span>${i+1}</span>`).join('');
+  box.innerHTML = SPECIES.map(s=>`
+    <div class="cal-row" data-sp="${s.id}">
+      <div class="cn">${s.cn}</div>
+      <div class="cal-cells">${s.m.map((v,i)=>{
+        const a = v ? (0.14 + v*0.086) : 0.045;
+        const c = s.level===1 ? '251,113,133' : s.level===2 ? '245,185,85' : '51,224,198';
+        const hl = (i+1)===MAP.month ? 'box-shadow:0 0 0 1px rgba(233,244,255,.55)' : '';
+        return `<i style="background:rgba(${c},${a.toFixed(2)});${hl}" title="${s.cn} · ${i+1}月 · ${v||0}"></i>`;
+      }).join('')}</div>
+    </div>`).join('');
+}
+
+function markCalendar(){
+  document.querySelectorAll('#calendar .cal-row').forEach(row=>{
+    const sp = SP_BY_ID[row.dataset.sp]; if(!sp) return;
+    [...row.querySelectorAll('.cal-cells i')].forEach((cell,i)=>{
+      cell.style.boxShadow = (i+1)===MAP.month ? '0 0 0 1px rgba(233,244,255,.55)' : 'none';
+    });
+  });
+}
+
+/* ---------- 识鸟小测 ---------- */
+const QZ = { cur:null, streak:0, best:0, pool:[] };
+
+function nextQuiz(){
+  const ids = SPECIES.map(s=>s.id);
+  let pick = ids[Math.floor(Math.random()*ids.length)];
+  if(QZ.cur) { do { pick = ids[Math.floor(Math.random()*ids.length)]; } while(pick===QZ.cur && ids.length>1); }
+  QZ.cur = pick;
+  const right = SP_BY_ID[pick];
+  const opts = [right];
+  while(opts.length < 4){
+    const c = SPECIES[Math.floor(Math.random()*SPECIES.length)];
+    if(!opts.some(o=>o.id===c.id)) opts.push(c);
+  }
+  opts.sort(()=>Math.random()-0.5);
+
+  /* 剪影用单色，避免保护等级的颜色把答案漏出来 */
+  if($('qzSil')) $('qzSil').innerHTML = birdArt(pick, true);
+  const q = SP_BY_ID[pick];
+  if($('qzQ')) $('qzQ').innerHTML = `看剪影，猜猜它是谁？<br><b>${q.len}</b> · 常见于${q.habitat.split('、')[0]}`;
+  if($('qzMsg')) $('qzMsg').textContent = '答对解锁它的一句冷知识';
+  if($('qzOpts')){
+    $('qzOpts').innerHTML = opts.map(o=>`<button data-id="${o.id}">${o.cn}</button>`).join('');
+    $('qzOpts').querySelectorAll('button').forEach(b=>{
+      b.onclick = ()=>{
+        const ok = b.dataset.id === QZ.cur;
+        $('qzOpts').querySelectorAll('button').forEach(x=>{ x.disabled = true; });
+        b.classList.add(ok ? 'ok' : 'no');
+        if(!ok){
+          const r = $('qzOpts').querySelector(`button[data-id="${QZ.cur}"]`);
+          if(r) r.classList.add('ok');
+        }
+        QZ.streak = ok ? QZ.streak+1 : 0;
+        QZ.best = Math.max(QZ.best, QZ.streak);
+        if($('qzStreak')) $('qzStreak').textContent = `连对 ${QZ.streak}`;
+        if($('qzMsg')) $('qzMsg').innerHTML = ok
+          ? `<span style="color:#a7f3d0">答对了 · </span>${SP_BY_ID[QZ.cur].fact}`
+          : `<span style="color:#fecdd3">这是 ${SP_BY_ID[QZ.cur].cn} · </span>${SP_BY_ID[QZ.cur].id_hint}`;
+      };
+    });
+  }
+}
+
+/* ---------- 对外门面 ---------- */
+ART.renderRecords = function(list){
+  MAP.list = (list||[]).filter(r=>r && r.lat!=null && r.lon!=null && isFinite(+r.lat) && isFinite(+r.lon));
+  if(MAP.built) updatePins();
+};
+
+ART.toast = function(msg){
+  let t = document.getElementById('wbToast');
+  if(!t){ t = document.createElement('div'); t.id = 'wbToast'; t.className = 'toast'; document.body.appendChild(t); }
+  t.textContent = msg; t.classList.add('on');
+  clearTimeout(t._t); t._t = setTimeout(()=>t.classList.remove('on'), 1900);
+};
+
+ART.showPage = showPage;
+
+ART.init = function(){
+  if(typeof BUILD !== 'undefined' && $('footStamp')){
+    $('footStamp').innerHTML = `水鸟定位 · 技术包 ${BUILD.tech} · 美化包 ${BUILD.art}`;
+  }
+  buildMap();
+  renderSpecies();
+  renderCalendar();
+  updateSeason(12, true);
+  renderNearby();
+  nextQuiz();
+
+  const rg = $('mapMonth');
+  if(rg) rg.oninput = e => updateSeason(+e.target.value);
+
+  const pb = $('mapPlay');
+  if(pb) pb.onclick = ()=>{
+    if(MAP.playing){
+      MAP.playing = false; clearInterval(MAP.timer); pb.textContent = '▶';
+      return;
+    }
+    MAP.playing = true; pb.textContent = '❚❚';
+    MAP.timer = setInterval(()=>{
+      updateSeason(MAP.month >= 12 ? 1 : MAP.month + 1);
+    }, 1100);
+  };
+
+  const qn = $('qzNext');
+  if(qn) qn.onclick = nextQuiz;
+
+  /* 点位点击：读给用户听 */
+  const pins = $('mapPins');
+  if(pins) pins.addEventListener('click', e=>{
+    const g = e.target.closest('.pin');
+    if(!g || !g.dataset.st) return;
+    const st = TECH.stations.find(s=>s.id === g.dataset.st);
+    if(!st) return;
+    const sp = SP_BY_ID[st.key] || {};
+    const v = TECH.sighting(sp, MAP.month);
+    ART.toast(`${st.name}：${st.note} ${v>0 ? `${sp.cn} 本月指数 ${v}/10` : `本月无 ${sp.cn} 记录`}`);
+  });
+
+  /* 图鉴卡片点击后滚动到视口内，避免展开后被裁 */
+  const sp = $('speciesList');
+  if(sp) sp.addEventListener('click', e=>{
+    const card = e.target.closest('.spc');
+    if(card) setTimeout(()=>card.scrollIntoView({ block:'nearest', behavior:'smooth' }), 30);
+  });
+};
+
+/* ---------- 启动 ---------- */
+if(document.readyState === 'loading'){
+  document.addEventListener('DOMContentLoaded', ()=>{ bootTech(); ART.init(); });
+}else{
+  bootTech(); ART.init();
+}
+
+/* ---------- 环境自检 ----------
+   iOS 只在安全上下文（HTTPS / localhost）下开放定位、剪贴板、Service Worker。
+   用 http 或 file:// 打开时这些能力会静默失效，看起来像"App 坏了"。 */
+(function(){
+  const secure = window.isSecureContext;
+  if(!secure){
+    const bar=document.createElement('div');
+    bar.id='wbEnvBar';
+    bar.textContent='当前不是 HTTPS 环境：定位与复制可能不可用，请用 https 地址打开';
+    bar.style.cssText='position:fixed;left:0;right:0;bottom:0;z-index:99999;padding:10px 14px;'
+      +'background:#f5b955;color:#3a2600;font:12px/1.5 -apple-system,sans-serif;text-align:center;';
+    bar.onclick=()=>bar.remove();
+    if(document.body) document.body.appendChild(bar);
+  }
+  /* 离线缓存：只缓存本页与图标，保证野外无网也能开 */
+  if('serviceWorker' in navigator && secure){
+    const reg=()=>{ navigator.serviceWorker.register('sw.js').catch(()=>{}); };
+    if(document.readyState==='complete'){ reg(); }
+    else{ window.addEventListener('load', reg, {once:true}); }
+  }
+})();
+
+</script>
+<!--
+  ============================================================
+  部署参考：启用「分享直达」所需的两个外部文件（部署到 HTTPS 同目录）
+
+  ① manifest.webmanifest：
+  {
+    "name": "水鸟定位",
+    "short_name": "水鸟定位",
+    "start_url": "/waterbird_app.html",
+    "display": "standalone",
+    "share_target": {
+      "action": "/waterbird_app.html",
+      "method": "POST",
+      "enctype": "multipart/form-data",
+      "params": { "files": [ { "name": "file", "accept": ["image/*"] } ] }
+    },
+    "icons": [ { "src": "/icon.png", "sizes": "512x512", "type": "image/png" } ]
+  }
+
+  ② sw.js（内容同本文件内联 SW，含 fetch 拦截 /share-target/ POST）
+  然后在 <head> 加：
+    <link rel="manifest" href="/manifest.webmanifest">
+  ============================================================
+-->
+</body>
+</html>
