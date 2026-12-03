@@ -18,20 +18,30 @@ waterbird-pwa/
 
 ## 一、三分钟部署（选一种）
 
-### 方式 A：GitHub Pages（免费，推荐）
+### 方式 A：GitHub Desktop 发布（最省事，本地仓库已建好）
 
-1. 登录 GitHub，新建仓库，名字随意，选 **Public**；
-2. 把本目录**里面**的 7 个文件上传到仓库根目录（不要把 `waterbird-pwa` 这一层也传上去）；
-3. 仓库 → **Settings → Pages** → Source 选 `Deploy from a branch`，分支 `main`，目录 `/ (root)`，保存；
-4. 等 1 分钟，访问 `https://<你的用户名>.github.io/<仓库名>/`。
+这个目录已经是 git 仓库、也提交好了，你只需要把它推上去：
 
-> 国内访问 GitHub Pages 有时偏慢。如果现场加载困难，改用方式 B 或 C。
+1. 打开 **GitHub Desktop** → 菜单 `File → Add local repository…`；
+2. 选这个文件夹（`waterbird-pwa`），点 Add；
+3. 右上角点 **Publish repository**；
+4. **把「Keep this code private」的勾去掉**（私有仓库的 Pages 要付费），点 Publish；
+5. 去网页版仓库 → **Settings → Pages** → Source 选 `Deploy from a branch`，分支 `main`，目录 `/ (root)`，Save；
+6. 等 1 分钟，访问 `https://<你的用户名>.github.io/<仓库名>/`。
 
-### 方式 B：Vercel（免费，国内速度通常更好）
+> 第 4 步的勾一定要去掉，否则 Pages 打不开。
 
-打开 `vercel.com/new`，把整个 `waterbird-pwa` 文件夹**拖进去**，一路下一步，几十秒后拿到 `https://xxx.vercel.app` 的地址。
+### 方式 B：网页手动上传（不想装客户端就用这个）
 
-### 方式 C：腾讯云 / 阿里云 静态托管
+1. 登录 GitHub，新建仓库，选 **Public**；
+2. 把本目录**里面**的文件上传到仓库根目录（不要把 `waterbird-pwa` 这一层也传上去，`.nojekyll` 也要传）；
+3. 后面同方式 A 的第 5、6 步。
+
+### 方式 C：Netlify Drop（1 分钟，免注册，适合先试）
+
+把 `水鸟定位-网页版.zip` 或整个文件夹拖到 `app.netlify.com/drop`，立刻得到一个 https 网址。缺点是随机域名、长期使用需要注册认领。
+
+### 方式 D：腾讯云 / 阿里云 静态托管
 
 需要已备案的域名，适合以后正式对外。个人快速验证阶段不必折腾。
 
