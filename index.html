@@ -1479,6 +1479,7 @@ function startAvg(btn,idA,idB){
   if(watchId!=null) return;
   avgSamples=[]; btn.textContent='取平均中…';
   if(!navigator.geolocation){alert('不支持定位');return;}
+  keepAwake(true);          // 采样期间保持屏幕常亮，避免自动锁屏打断
   watchId=navigator.geolocation.watchPosition(pos=>{
     avgSamples.push({lat:pos.coords.latitude,lon:pos.coords.longitude,acc:pos.coords.accuracy});
     btn.textContent=`采样 ${avgSamples.length}·${avgSamples.length*3}s`;
@@ -1489,11 +1490,12 @@ function startAvg(btn,idA,idB){
       const acc=avgSamples.reduce((s,p)=>s+p.acc,0)/n;
       $(idA).value=lat.toFixed(7); $(idB).value=lon.toFixed(7);
       navigator.geolocation.clearWatch(watchId); watchId=null;
+      keepAwake(false);
       btn.textContent=`已平均 ±${Math.round(acc)}m`;
       setTimeout(()=>btn.textContent='重新取平均',4000);
       if(window.__gpsStatus) window.__gpsStatus();
     }
-  },()=>{ btn.textContent='定位失败'; if(watchId!=null){navigator.geolocation.clearWatch(watchId);watchId=null;} setTimeout(()=>btn.textContent='取平均',3000); },
+  },()=>{ btn.textContent='定位失败'; keepAwake(false); if(watchId!=null){navigator.geolocation.clearWatch(watchId);watchId=null;} setTimeout(()=>btn.textContent='取平均',3000); },
   {enableHighAccuracy:true,maximumAge:0});
 }
 $('useHereA').onclick=()=>useHere($('useHereA'),'alat','alon');
@@ -1530,6 +1532,74 @@ function copy(t,btn){
     navigator.clipboard.writeText(t).then(done).catch(fallback);
   }else{
     fallback();
+  }
+}
+
+/* ================= 现场辅助：屏幕常亮 / 返回补定位 / 导出提醒 =================
+   iOS 上 PWA 不能后台运行，切相机或自动锁屏都会让定位采样停摆，
+   这三样都是为"手机揣在兜里、在堤上走来走去"的真实场景准备的。 */
+
+/* ① 屏幕常亮：采样期间阻止自动锁屏（Screen Wake Lock，iOS 16.4+ / 安卓 Chrome） */
+let _wake=null;
+async function keepAwake(on){
+  if(!('wakeLock' in navigator)) return;
+  try{
+    if(on){
+      if(!_wake){
+        _wake=await navigator.wakeLock.request('screen');
+        _wake.addEventListener('release',()=>{ _wake=null; });
+      }
+    }else if(_wake){
+      await _wake.release(); _wake=null;
+    }
+  }catch(e){ /* 低电量模式或系统拒绝时静默降级 */ }
+}
+
+/* ② 从相机 / 相册返回：有测距却没有坐标的站，自动补一次定位
+   （iOS 切到系统相机时页面被挂起，回来时 GPS 常常已经凉了） */
+let _lastAutoLocate=0;
+document.addEventListener('visibilitychange', ()=>{
+  if(document.visibilityState!=='visible') return;
+  if(watchId!=null) keepAwake(true);                 // 采样没结束，重新申请常亮
+  if(Date.now()-_lastAutoLocate<10000) return;       // 防抖：10 秒内只补一次
+  ['A','B'].forEach(k=>{
+    const d=dualData[k];
+    if(d.dist!=null && d.lat==null){
+      _lastAutoLocate=Date.now();
+      locateStn(k, null, {});
+    }
+  });
+});
+
+/* ③ 导出提醒：iPhone 会在存储紧张或长期不访问时清理站点数据 */
+const EXP_KEY='wbLastExport';
+function renderExportTip(){
+  const host=$('recTable') && $('recTable').closest('.card');
+  if(!host) return;
+  let el=document.getElementById('wbExpTip');
+  if(!el){
+    el=document.createElement('div');
+    el.id='wbExpTip';
+    el.style.cssText='margin:0 0 9px;padding:8px 10px;border-radius:9px;font-size:11.5px;'
+      +'line-height:1.55;border:1px solid rgba(245,185,85,.30);'
+      +'background:rgba(245,185,85,.10);color:#f5b955;';
+    host.insertBefore(el, host.querySelector('.tbl') || host.firstChild);
+  }
+  if(!records.length){ el.style.display='none'; return; }
+  const last=+(localStorage.getItem(EXP_KEY)||0);
+  const un=records.length-last;
+  el.style.display='block';
+  if(un>0){
+    el.style.borderColor='rgba(245,185,85,.30)';
+    el.style.background='rgba(245,185,85,.10)';
+    el.style.color='#f5b955';
+    el.textContent=`共 ${records.length} 条，其中 ${un} 条尚未导出。`
+      +'iPhone 可能清理本地存储，作业结束请点「导出 CSV」备份。';
+  }else{
+    el.style.borderColor='rgba(52,211,153,.30)';
+    el.style.background='rgba(52,211,153,.10)';
+    el.style.color='#34d399';
+    el.textContent=`共 ${records.length} 条，已全部导出备份。`;
   }
 }
 
@@ -1954,6 +2024,7 @@ function renderRecords(){
   });
   /* 广播：美化包据此刷新地图点位与统计 */
   if(window.ART && window.ART.renderRecords) window.ART.renderRecords(records);
+  renderExportTip();
 }
 
 function nowStr(){
@@ -2009,8 +2080,10 @@ $('exportCsv').onclick = ()=>{
   const a=document.createElement('a'); a.href=URL.createObjectURL(blob);
   a.download='waterbird_positions.csv'; a.click();
   setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+  try{ localStorage.setItem(EXP_KEY, String(records.length)); }catch(e){}
+  renderExportTip();
 };
-$('clearRec').onclick = ()=>{ if(confirm('清空全部记录？')){ records=[]; saveRecords(); } };
+$('clearRec').onclick = ()=>{ if(confirm('清空全部记录？')){ records=[]; saveRecords(); try{ localStorage.setItem(EXP_KEY,'0'); }catch(e){} renderExportTip(); } };
 
 /* ================= 启动（由美化包在末尾调用） =================
    拆分后启动时机交给应用外壳，保证 ART 已就绪再渲染第一屏。 */

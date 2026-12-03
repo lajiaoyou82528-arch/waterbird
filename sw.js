@@ -1,7 +1,7 @@
 /* 水鸟定位 · 离线缓存
    野外常常没有信号，页面必须能从本地缓存起来。
    改动 index.html 后把 CACHE 的版本号 +1，用户下次联网打开才会换新。 */
-const CACHE = 'waterbird-v2';
+const CACHE = 'waterbird-v3';
 const ASSETS = [
   './',
   './index.html',
